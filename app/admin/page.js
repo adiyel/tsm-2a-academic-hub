@@ -686,8 +686,8 @@ function ScoresPanel() {
       ) : items.length === 0 ? (
         <p className="note">No scores submitted yet.</p>
       ) : (
-        <div style={{ overflowX: 'auto', width: '100%' }}>
-          <table className="table" style={{ minWidth: '600px' }}>
+        <div className="table-wrap">
+          <table className="table">
             <thead>
               <tr>
                 <th>#</th>

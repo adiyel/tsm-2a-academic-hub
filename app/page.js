@@ -202,22 +202,22 @@ export default async function HomePage() {
       <div className="grid">
         <Link href="/quiz" className="tile">
           <div className="icon">📝</div>
-          <h3>Quizzes & Mock Exams</h3>
-          <p>Take assessments on specific topics with instant explanations.</p>
+          <h3>Mock Assessments</h3>
+          <p>Take practice quizzes and mock exams on specific topics.</p>
         </Link>
         <Link href="/resources" className="tile">
           <div className="icon">📚</div>
           <h3>Study Resources</h3>
           <p>Reviewers and materials shared by the class.</p>
         </Link>
-        <Link href="/leaderboard" className="tile">
-          <div className="icon">🏆</div>
-          <h3>Leaderboard</h3>
-          <p>See the top first-try scores in TSM 2A and where you stand.</p>
+        <Link href="/admin" className="tile">
+          <div className="icon">🔐</div>
+          <h3>Admin</h3>
+          <p>Manage exams, materials, announcements, and students.</p>
         </Link>
       </div>
 
-  {/* CALENDAR SECTION */}
+      {/* CALENDAR SECTION */}
       <section className="card" style={{ marginBottom: '18px' }}>
         <h2 style={{ margin: '0 0 12px', color: 'var(--navy)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
           📅 Class Calendar
@@ -228,14 +228,13 @@ export default async function HomePage() {
         
         <div style={{ 
           position: 'relative', 
-          paddingBottom: '75%', // Keeps the calendar square on mobile
-          height: 0, 
-          overflow: 'hidden',
+          minHeight: '400px',
+          height: '100%', 
           borderRadius: 12,
-          border: '1px solid var(--line)'
+          border: '1px solid var(--line)',
+          overflow: 'hidden'
         }}>
           <iframe
-            // REPLACE THIS SRC WITH YOUR ACTUAL GOOGLE CALENDAR EMBED LINK
             src="https://calendar.google.com/calendar/embed?src=d535dd740ddf118bb1660917e12d89f74df895bf96e8bd1c5fcffe6c2fc68a5a%40group.calendar.google.com&ctz=Asia%2FManila"
             style={{ 
               position: 'absolute', 
@@ -259,8 +258,8 @@ export default async function HomePage() {
         {top.length === 0 ? (
           <p className="note">No scores submitted yet — be the first.</p>
         ) : (
-          <div style={{ overflowX: 'auto', width: '100%' }}>
-            <table className="table" style={{ minWidth: '500px' }}>
+          <div className="table-wrap">
+            <table className="table">
               <thead>
                 <tr>
                   <th>#</th>
@@ -291,5 +290,3 @@ export default async function HomePage() {
     </>
   );
 }
-
-    
