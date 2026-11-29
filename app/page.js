@@ -1,14 +1,34 @@
 import Link from 'next/link';
-import { listAnnouncements, listScores, listQuestions, listQuizzes } from '@/lib/db';
+import { cookies } from 'next/headers';
+import { jwtVerify } from 'jose';
+import { listAnnouncements, listScores, listQuestions, listQuizzes, getLastSeen, updateLastSeen, getRecentActivity } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
+
+function getSecret() {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) throw new Error('AUTH_SECRET is not set');
+  return new TextEncoder().encode(secret);
+}
 
 export default async function HomePage() {
   let questions = [];
   let announcements = [];
   let top = [];
   let quizzes = [];
+  let recentActivity = { announcements: [], exams: [], materials: [] };
 
+  // 1. Get logged-in user
+  let userId = null;
+  const token = cookies().get('student_session')?.value;
+  if (token) {
+    try {
+      const { payload } = await jwtVerify(token, getSecret());
+      userId = payload.userId;
+    } catch {}
+  }
+
+  // 2. Fetch data
   try {
     [questions, announcements, top, quizzes] = await Promise.all([
       listQuestions(),
@@ -16,13 +36,18 @@ export default async function HomePage() {
       listScores(5),
       listQuizzes(),
     ]);
+
+    if (userId) {
+      const lastSeen = await getLastSeen(userId);
+      recentActivity = await getRecentActivity(lastSeen);
+      // Update last seen *after* fetching
+      await updateLastSeen(userId);
+    }
   } catch (err) {
     console.error('Home data error:', err);
   }
 
   const now = new Date();
-
-  // 1. CALCULATE UPCOMING EXAM COUNTDOWN
   const upcomingQuizzes = quizzes
     .filter(q => q.date && new Date(q.date) >= now)
     .sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -39,7 +64,6 @@ export default async function HomePage() {
     ? Math.ceil((new Date(upcomingQuizzes[0].date) - now) / (1000 * 60 * 60 * 24))
     : null;
 
-  // 2. GET RECENTLY ADDED
   const recentlyAdded = quizzes
     .sort((a, b) => {
       if (!a.date) return 1;
@@ -47,6 +71,12 @@ export default async function HomePage() {
       return new Date(b.date) - new Date(a.date);
     })
     .slice(0, 3);
+
+  // Check if there are any new updates to show
+  const hasUpdates = 
+    recentActivity.announcements.length > 0 || 
+    recentActivity.exams.length > 0 || 
+    recentActivity.materials.length > 0;
 
   return (
     <>
@@ -58,16 +88,46 @@ export default async function HomePage() {
           first-try score and see how you rank against the class.
         </p>
         <div className="pills">
-          <span className="pill">{upcomingQuizzes.length} Upcoming Assessments</span>
+          <span className="pill">{questions.length} Practice Items</span>
           <span className="pill">Instant Explanations</span>
           <span className="pill">Class Leaderboard</span>
         </div>
       </header>
 
+      {/* 🆕 WHAT'S NEW CARD */}
+      {hasUpdates && (
+        <section className="card" style={{ marginBottom: 18, borderLeft: '4px solid var(--gold)' }}>
+          <h2 style={{ margin: '0 0 12px', color: 'var(--navy)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+            🆕 Since your last visit
+          </h2>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {recentActivity.announcements.map(a => (
+              <div key={`a-${a.id}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>📢 <strong>{a.title}</strong></span>
+                <span className="note">{new Date(a.created_at).toLocaleDateString()}</span>
+              </div>
+            ))}
+            {recentActivity.exams.map(e => (
+              <div key={`e-${e.exam_id}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>📝 <strong>{e.title}</strong></span>
+                <span className="note">{new Date(e.created_at).toLocaleDateString()}</span>
+              </div>
+            ))}
+            {recentActivity.materials.map(m => (
+              <div key={`m-${m.id}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>📚 <strong>{m.title}</strong> ({m.term})</span>
+                <span className="note">{new Date(m.created_at).toLocaleDateString()}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* EXAM COUNTDOWN BANNER */}
       {nextExams.length > 0 && daysUntil !== null && daysUntil >= 0 && (
         <div className="card" style={{ background: 'var(--navy)', color: 'white', marginBottom: 24, textAlign: 'center', border: '1px solid #246b91' }}>
-          <div className="eyebrow" style={{ color: '#b8d9e9' }}>Upcoming Assessment{daysUntil === 0 ? ' (TODAY)' : ''}</div>
+          <div className="eyebrow" style={{ color: '#b8d9e9' }}>Next Scheduled Event{daysUntil === 0 ? ' (TODAY)' : ''}</div>
           
           <div style={{ margin: '12px 0' }}>
             {nextExams.map(ex => (
@@ -79,14 +139,7 @@ export default async function HomePage() {
             {daysUntil === 0 ? 'TODAY' : `${daysUntil} Day${daysUntil === 1 ? '' : 's'} Left`}
           </div>
           <p style={{ margin: 0, opacity: 0.8, fontWeight: 'bold' }}>
-            {new Date(nextExams[0].date).toLocaleString('en-US', { 
-              timeZone: 'Asia/Manila',
-              weekday: 'long', 
-              month: 'long', 
-              day: 'numeric',
-              hour: 'numeric',
-              minute: '2-digit'
-            })}
+            {new Date(nextExams[0].date).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
           <Link href="/quiz" className="btn btn-ghost btn-sm" style={{ marginTop: 12, background: 'white', color: 'var(--navy)' }}>
             Review Material →
@@ -116,16 +169,8 @@ export default async function HomePage() {
                 </span>
                 <span>·</span>
                 <span>
-                  {new Date(a.createdAt).toLocaleString('en-US', { 
-                    timeZone: 'Asia/Manila',
-                    month: 'long', 
-                    day: 'numeric' 
-                  })}{' '}
-                  {new Date(a.createdAt).toLocaleString('en-US', { 
-                    timeZone: 'Asia/Manila',
-                    hour: 'numeric', 
-                    minute: '2-digit' 
-                  })}
+                  {new Date(a.createdAt).toLocaleString('en-US', { month: 'long', day: 'numeric' })}{' '}
+                  {new Date(a.createdAt).toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' })}
                 </span>
               </div>
             </div>
@@ -157,18 +202,18 @@ export default async function HomePage() {
       <div className="grid">
         <Link href="/quiz" className="tile">
           <div className="icon">📝</div>
-          <h3>Assessments</h3>
-          <p>Take practice quizzes and mock exams with instant explanations.</p>
+          <h3>Quizzes & Mock Exams</h3>
+          <p>Take assessments on specific topics with instant explanations.</p>
+        </Link>
+        <Link href="/resources" className="tile">
+          <div className="icon">📚</div>
+          <h3>Study Resources</h3>
+          <p>Reviewers and materials shared by the class.</p>
         </Link>
         <Link href="/leaderboard" className="tile">
           <div className="icon">🏆</div>
           <h3>Leaderboard</h3>
           <p>See the top first-try scores in TSM 2A and where you stand.</p>
-        </Link>
-        <Link href="/admin" className="tile">
-          <div className="icon">🔐</div>
-          <h3>Admin</h3>
-          <p>Manage exams, announcements, and leaderboard entries.</p>
         </Link>
       </div>
 
