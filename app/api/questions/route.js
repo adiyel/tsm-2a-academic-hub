@@ -49,7 +49,7 @@ export async function GET(req) {
 
   // Filter by examId (preferred) or fallback to title (backward compat)
   if (examId) {
-    questions = questions.filter(q => q.examId === examId);
+    questions = questions.filter(q => q.examId === examId || q.quizTitle === examId);
   } else if (title) {
     questions = questions.filter(q => q.quizTitle === title);
   }
