@@ -236,7 +236,7 @@ export default async function HomePage() {
         }}>
           <iframe
             // REPLACE THIS SRC WITH YOUR ACTUAL GOOGLE CALENDAR EMBED LINK
-            src="https://calendar.google.com/calendar/embed?src=YOUR_CALENDAR_ID&ctz=Asia%2FManila&showTitle=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0&mode=AGENDA"
+            src="https://calendar.google.com/calendar/embed?src=d535dd740ddf118bb1660917e12d89f74df895bf96e8bd1c5fcffe6c2fc68a5a%40group.calendar.google.com&ctz=Asia%2FManila"
             style={{ 
               position: 'absolute', 
               top: 0, 
