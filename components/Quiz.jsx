@@ -205,43 +205,50 @@ export default function Quiz({ topic }) {
 
   /* ------------------------------- render ------------------------------- */
 
-  if (questions === null) {
+   if (questions === null) {
     return (
-      <section className="card">
-        {/* Skeleton Header */}
-        <div className="meta">
-          <span className="tag" style={{ background: 'var(--line)', color: 'transparent' }}>Loading...</span>
-          <span className="qnum" style={{ background: 'var(--line)', color: 'transparent', borderRadius: 4 }}>ITEM 000</span>
-        </div>
-        
-        {/* Skeleton Question */}
-        <h2 className="question" style={{ background: 'var(--line)', color: 'transparent', height: '2.5rem', borderRadius: 8, marginBottom: 20, opacity: 0.5 }}>
-          Loading question text here...
-        </h2>
-
-        {/* Skeleton Options */}
-        <div className="options">
-          {[1, 2, 3, 4].map(i => (
-            <div key={i} style={{
-              padding: '13px 15px',
-              border: '1.5px solid var(--line)',
-              borderRadius: 13,
-              display: 'flex',
-              gap: 12,
-              alignItems: 'center',
-              opacity: 0.5
-            }}>
-              <div style={{ width: 29, height: 29, borderRadius: 8, background: 'var(--line)' }} />
-              <div style={{ height: 16, background: 'var(--line)', borderRadius: 4, width: `${60 + (i * 10)}%` }} />
-            </div>
-          ))}
-        </div>
-
-        {/* Skeleton Progress Bar */}
-        <div className="progress" style={{ marginTop: 24 }}>
-          <div className="bar" style={{ width: '0%' }} />
-        </div>
-      </section>
+      <>
+        <header className="hero" style={{ marginBottom: 18 }}>
+          <div className="eyebrow">Assessment</div>
+          <h1>Loading questions...</h1>
+          <p>Choose one answer per item. Your first try counts toward the leaderboard.</p>
+        </header>
+        <section className="card">
+           {/* Skeleton Header */}
+           <div className="meta">
+             <span className="tag" style={{ background: 'var(--line)', color: 'transparent' }}>Loading...</span>
+             <span className="qnum" style={{ background: 'var(--line)', color: 'transparent', borderRadius: 4 }}>ITEM 000</span>
+           </div>
+           
+           {/* Skeleton Question */}
+           <h2 className="question" style={{ background: 'var(--line)', color: 'transparent', height: '2.5rem', borderRadius: 8, marginBottom: 20, opacity: 0.5 }}>
+             Loading question text here...
+           </h2>
+     
+           {/* Skeleton Options */}
+           <div className="options">
+             {[1, 2, 3, 4].map(i => (
+               <div key={i} style={{
+                 padding: '13px 15px',
+                 border: '1.5px solid var(--line)',
+                 borderRadius: 13,
+                 display: 'flex',
+                 gap: 12,
+                 alignItems: 'center',
+                 opacity: 0.5
+               }}>
+                 <div style={{ width: 29, height: 29, borderRadius: 8, background: 'var(--line)' }} />
+                 <div style={{ height: 16, background: 'var(--line)', borderRadius: 4, width: `${60 + (i * 10)}%` }} />
+               </div>
+             ))}
+           </div>
+     
+           {/* Skeleton Progress Bar */}
+           <div className="progress" style={{ marginTop: 24 }}>
+             <div className="bar" style={{ width: '0%' }} />
+           </div>
+        </section>
+      </>
     );
   }
 
