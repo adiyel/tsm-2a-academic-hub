@@ -24,10 +24,15 @@ export default function QuizCard({ quiz, isPractice }) {
     icon = '💡';
   }
 
+  // Fallback if examId is missing
+  const quizLink = quiz.examId 
+    ? `/quiz/${quiz.examId}` 
+    : `/quiz/${encodeURIComponent(quiz.title)}`;
+
   const handleCopy = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const shareUrl = `${window.location.origin}/quiz/${quiz.examId}`;
+    const shareUrl = `${window.location.origin}${quizLink}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
@@ -46,7 +51,7 @@ export default function QuizCard({ quiz, isPractice }) {
       background: 'var(--paper)',
       gap: 12,
     }}>
-      <Link href={`/quiz/${quiz.examId}`} style={{ flex: 1, textDecoration: 'none', color: 'inherit' }}>
+      <Link href={quizLink} prefetch={true} style={{ flex: 1, textDecoration: 'none', color: 'inherit' }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
           <span className="tag" style={{ background: tagBg, color: tagColor }}>
             {icon} {quiz.type}
