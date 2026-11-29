@@ -348,8 +348,6 @@ export default function Quiz({ topic }) {
 
   const isCorrect = currentState?.choice === currentQuestion.answerIndex;
 
-  const isCorrect = currentState?.choice === currentQuestion.answerIndex;
-
   return (
     <>
       <header className="hero" style={{ marginBottom: 18 }}>
