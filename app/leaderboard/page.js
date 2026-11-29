@@ -61,8 +61,8 @@ export default function LeaderboardPage() {
         ) : scores.length === 0 ? (
           <p className="note">No scores yet. <Link href="/quiz">Be the first to take a quiz →</Link></p>
         ) : (
-          <div style={{ overflowX: 'auto', width: '100%' }}>
-            <table className="table" style={{ minWidth: '600px' }}>
+          <div className="table-wrap">
+            <table className="table">
               <thead>
                 <tr>
                   <th>#</th>
