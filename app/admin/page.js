@@ -121,7 +121,7 @@ function Dashboard({ onLogout }) {
 
       <div className="tabs">
         {[
-          ['questions', 'Exams & Quizzes'],
+          ['questions', 'Mock & Event'],
           ['subjects', 'Subjects & Resources'],
           ['materials', 'Manage Materials'],
           ['announcements', 'Announcements'],
@@ -333,7 +333,8 @@ function QuestionsPanel() {
         load();
       }
     } catch (err) {
-      setMessage({ type: 'error', text: 'Invalid JSON format.' });
+      console.error(err);
+      setMessage({ type: 'error', text: 'Error: ' + err.message });
     } finally {
       setBusy(false);
     }
