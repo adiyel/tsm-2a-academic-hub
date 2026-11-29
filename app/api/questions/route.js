@@ -45,17 +45,20 @@ export async function GET(req) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
 
+  // Fetch all active questions
   let questions = await listQuestions({ activeOnly: true });
 
-  // Filter by examId (preferred) or fallback to title (backward compat)
+  // Filter by examId OR title
   if (examId) {
-    questions = questions.filter(q => q.examId === examId || q.quizTitle === examId);
+    questions = questions.filter(q => 
+      q.examId === examId || 
+      q.quizTitle === examId
+    );
   } else if (title) {
     questions = questions.filter(q => q.quizTitle === title);
   }
 
   return NextResponse.json({ questions });
-}
 
 export async function POST(req) {
   if (!(await isAdmin())) {
