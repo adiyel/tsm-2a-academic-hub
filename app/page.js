@@ -257,3 +257,37 @@ export default async function HomePage() {
     </>
   );
 }
+
+      {/* CALENDAR SECTION */}
+      <section className="card" style={{ marginBottom: '18px' }}>
+        <h2 style={{ margin: '0 0 12px', color: 'var(--navy)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+          📅 Class Calendar
+        </h2>
+        <p className="note" style={{ marginBottom: 12 }}>
+          Click any event to add it to your personal Google Calendar.
+        </p>
+        
+        <div style={{ 
+          position: 'relative', 
+          paddingBottom: '75%', // Keeps the calendar square on mobile
+          height: 0, 
+          overflow: 'hidden',
+          borderRadius: 12,
+          border: '1px solid var(--line)'
+        }}>
+          <iframe
+            // REPLACE THIS SRC WITH YOUR ACTUAL GOOGLE CALENDAR EMBED LINK
+            src="https://calendar.google.com/calendar/embed?src=YOUR_CALENDAR_ID&ctz=Asia%2FManila&showTitle=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0&mode=AGENDA"
+            style={{ 
+              position: 'absolute', 
+              top: 0, 
+              left: 0, 
+              width: '100%', 
+              height: '100%', 
+              border: 0 
+            }}
+            frameBorder="0"
+            scrolling="no"
+          ></iframe>
+        </div>
+      </section>
