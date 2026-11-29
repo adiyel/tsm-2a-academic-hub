@@ -62,8 +62,21 @@ export async function POST(req) {
   }
 
   const body = await req.json().catch(() => null);
-  const result = validateExamPayload(body);
 
+  // NEW: Check if this is a deadline/event instead of a quiz
+  if (body && body.type === 'event') {
+    if (!body.title || !body.date) {
+      return NextResponse.json({ error: 'Title and date are required.' }, { status: 400 });
+    }
+    await sql`
+      INSERT INTO events (title, description, event_date)
+      VALUES (${body.title}, ${body.description || ''}, ${body.date})
+    `;
+    return NextResponse.json({ success: true, message: 'Event added!' }, { status: 201 });
+  }
+
+  // Existing Exam Import logic
+  const result = validateExamPayload(body);
   if (result.error) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
