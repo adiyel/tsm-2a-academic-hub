@@ -7,7 +7,6 @@ import {
   sql
 } from '@/lib/db';
 import { validateExamPayload } from '@/lib/validate';
-import { sql } from '@/lib/db';
 
 function getSecret() {
   const secret = process.env.AUTH_SECRET;
