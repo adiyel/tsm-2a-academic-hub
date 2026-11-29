@@ -202,8 +202,8 @@ export default async function HomePage() {
       <div className="grid">
         <Link href="/quiz" className="tile">
           <div className="icon">📝</div>
-          <h3>Quizzes & Mock Exams</h3>
-          <p>Take assessments on specific topics with instant explanations.</p>
+          <h3>Mock Assessments</h3>
+          <p>Take practice quizzes and mock exams on specific topics.</p>
         </Link>
         <Link href="/resources" className="tile">
           <div className="icon">📚</div>
@@ -213,8 +213,9 @@ export default async function HomePage() {
         <Link href="/admin" className="tile">
           <div className="icon">🔐</div>
           <h3>Admin</h3>
-          <p>Manage questions, announcements, and leaderboard entries.</p>
+          <p>Manage exams, materials, announcements, and students.</p>
         </Link>
+      </div>
 
       {/* CALENDAR SECTION */}
       <section className="card" style={{ marginBottom: '18px' }}>
@@ -227,7 +228,7 @@ export default async function HomePage() {
         
         <div style={{ 
           position: 'relative', 
-          minHeight: '400px', // Fix for mobile collapsing
+          minHeight: '400px',
           height: '100%', 
           borderRadius: 12,
           border: '1px solid var(--line)',
