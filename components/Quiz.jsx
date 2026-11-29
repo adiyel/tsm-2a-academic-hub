@@ -348,8 +348,16 @@ export default function Quiz({ topic }) {
 
   const isCorrect = currentState?.choice === currentQuestion.answerIndex;
 
+  const isCorrect = currentState?.choice === currentQuestion.answerIndex;
+
   return (
     <>
+      <header className="hero" style={{ marginBottom: 18 }}>
+        <div className="eyebrow">{currentQuestion.topic || 'Assessment'}</div>
+        <h1>{currentQuestion.quizTitle || 'Mock Assessment'}</h1>
+        <p>Choose one answer per item. Your first try counts toward the leaderboard.</p>
+      </header>
+
       <div className="toprow">
         <div className="counter">Question {index + 1} of {round.length}</div>
         <div className="score-mini">First-try correct: {score}</div>
