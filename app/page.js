@@ -210,12 +210,11 @@ export default async function HomePage() {
           <h3>Study Resources</h3>
           <p>Reviewers and materials shared by the class.</p>
         </Link>
-        <Link href="/leaderboard" className="tile">
-          <div className="icon">🏆</div>
-          <h3>Leaderboard</h3>
-          <p>See the top first-try scores in TSM 2A and where you stand.</p>
+        <Link href="/admin" className="tile">
+          <div className="icon">🔐</div>
+          <h3>Admin</h3>
+          <p>Manage questions, announcements, and leaderboard entries.</p>
         </Link>
-      </div>
 
       {/* CALENDAR SECTION */}
       <section className="card" style={{ marginBottom: '18px' }}>
