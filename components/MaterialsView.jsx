@@ -14,17 +14,15 @@ export default function MaterialsView({ initialMaterials, subjectId, term }) {
     setMaterials(data.materials || []);
   }
 
-  useEffect(() => {
-    // Determine current user
-    fetch('/api/auth/me').then(r => r.json()).then(async (data) => {
-      if (!data.loggedIn) {
-        setMe({ loggedIn: false, isAdmin: false, userId: null });
-        return;
-      }
-      const adminRes = await fetch('/api/admin/session').then(r => r.json()).catch(() => ({}));
-      setMe({ loggedIn: true, isAdmin: Boolean(adminRes.admin), userId: data.userId || null });
+useEffect(() => {
+  fetch('/api/auth/me').then(r => r.json()).then((data) => {
+    setMe({
+      loggedIn: Boolean(data.loggedIn),
+      isAdmin: Boolean(data.isAdmin),
+      userId: data.userId || null,
     });
-  }, []);
+  });
+}, []);
 
   const official = materials.filter(m => m.type === 'official');
   const community = materials.filter(m => m.type === 'community');
