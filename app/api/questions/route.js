@@ -87,39 +87,6 @@ export async function POST(req) {
 
   const body = await req.json().catch(() => null);
 
-  // Add event or deadline
-  if (body && body.type === 'event') {
-    if (!body.title || !body.date) {
-      return NextResponse.json(
-        { error: 'Title and date are required.' },
-        { status: 400 }
-      );
-    }
-
-    try {
-      await sql`
-        INSERT INTO events (title, description, event_date)
-        VALUES (
-          ${body.title},
-          ${body.description || ''},
-          ${body.date}
-        )
-      `;
-
-      return NextResponse.json(
-        { success: true, message: 'Event added!' },
-        { status: 201 }
-      );
-    } catch (e) {
-      console.error('Failed to add event:', e);
-
-      return NextResponse.json(
-        { error: 'Failed to add event. Please check your database.' },
-        { status: 500 }
-      );
-    }
-  }
-
   // Existing exam import logic
   const result = validateExamPayload(body);
 
