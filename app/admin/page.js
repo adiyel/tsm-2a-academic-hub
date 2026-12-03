@@ -160,7 +160,7 @@ function Dashboard({ onLogout }) {
                   if (res.ok) {
                     setUploadForm({ subjectId: '', term: 'Midterm', type: 'official', title: '', description: '', url: '' });
                     setShowUploadForm(false);
-                    await fetchMaterials(); // Added await so the list refreshes before the form closes
+                    await fetchMaterials(); 
                     alert('Material added successfully!');
                   } else {
                     const errorData = await res.json();
@@ -215,8 +215,8 @@ function Dashboard({ onLogout }) {
                   
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div className="rq">{m.title}</div>
-                    <span className={`tag ${m.verified ? 'on' : 'off'}`} style={{ fontSize: '0.75rem' }}>
-                      {m.verified ? 'Verified' : 'Pending Review'}
+                    <span className={`tag ${m.type === 'official' ? 'on' : (m.verified ? 'on' : 'off')}`} style={{ fontSize: '0.75rem' }}>
+                      {m.type === 'official' ? 'Official' : m.verified ? 'Verified' : 'Pending Review'}
                     </span>
                   </div>
                   
@@ -234,7 +234,7 @@ function Dashboard({ onLogout }) {
                     </a>
                     
                     <div style={{ display: 'flex', gap: 8 }}>
-                      {!m.verified && (
+                      {!m.verified && m.type !== 'official' && (
                         <button 
                           className="btn btn-primary btn-sm" 
                           onClick={async () => {
