@@ -63,26 +63,24 @@ export async function POST(req) {
     }
 
     // Safely get the name
-    let displayName = 'Admin';
-    if (user) {
-      const dbUser = await getUserById(user.userId);
-      displayName = dbUser?.name || dbUser?.username || (user.email ? user.email.split('@')[0] : 'Student');
-    }
+     if (!['midterm', 'finals'].includes(result.value.term)) {
+    return NextResponse.json({ error: 'Term must be midterm or finals.' }, { status: 400 });
+  }
 
-    const materialData = {
-      ...result.value,
-      term: result.value.term.toLowerCase(),
-      type: admin ? 'official' : 'community',
-      uploadedBy: admin ? null : (user?.userId || null),
-      uploadedByName: displayName,
-    };
+  const isAdminUser = await isAdmin();
+  const materialData = {
+    ...result.value,
+    term: result.value.term.toLowerCase(),
+    type: isAdminUser ? 'official' : 'community',
+    uploadedBy: user.userId || null,
+    uploadedByName: user.email ? user.email.split('@')[0] : 'Admin',
+  };
 
+  try {
     const created = await createMaterial(materialData);
     return NextResponse.json({ material: created }, { status: 201 });
-
-  } catch (error) {
-    // This will catch any database errors and return them as JSON so the frontend doesn't crash
-    console.error("POST API ERROR:", error);
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  } catch (e) {
+    console.error('Material insert failed:', e);
+    return NextResponse.json({ error: 'Could not save material.' }, { status: 500 });
   }
 }
