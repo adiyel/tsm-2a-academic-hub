@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offline · TSM 2A Academic Hub</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+           font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f3f7fa; color: #172b3a; }
+    .card { max-width: 380px; text-align: center; background: #fff; border: 1px solid #dce6ec; border-radius: 20px; padding: 32px 26px;
+            box-shadow: 0 12px 34px rgba(16, 42, 67, .09); }
+    .mark { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 18px; display: grid; place-items: center;
+            background: linear-gradient(135deg, #102a43, #1a5577); color: #fff; font-weight: 900; font-size: 1.3rem; }
+    h1 { margin: 0 0 8px; font-size: 1.3rem; color: #102a43; }
+    p { margin: 0 0 20px; color: #627789; line-height: 1.5; }
+    button { font: inherit; font-weight: 700; padding: 11px 20px; border: 0; border-radius: 12px; background: #102a43; color: #fff; cursor: pointer; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0f172a; color: #f1f5f9; }
+      .card { background: #1e293b; border-color: #334155; box-shadow: none; }
+      h1 { color: #e2e8f0; }
+      p { color: #94a3b8; }
+      button { background: #60a5fa; color: #0f172a; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="mark">2A</div>
+    <h1>You're offline</h1>
+    <p>The Academic Hub needs an internet connection for quizzes and resources. Check your connection, then try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>
