@@ -1,28 +1,11 @@
 import { NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
 import { isAdmin } from '@/lib/auth';
+import { getStudent } from '@/lib/student-auth';
 import { getMaterial, deleteMaterial, verifyMaterial } from '@/lib/db';
-
-function getSecret() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) throw new Error('AUTH_SECRET is not set');
-  return new TextEncoder().encode(secret);
-}
-
-async function getUser(req) {
-  const token = req.cookies.get('student_session')?.value;
-  if (!token) return null;
-  try {
-    const { payload } = await jwtVerify(token, getSecret());
-    return payload;
-  } catch {
-    return null;
-  }
-}
 
 export async function DELETE(req, { params }) {
   const { id } = await params;
-  const user = await getUser(req);
+  const user = await getStudent(req);
   const admin = await isAdmin();
 
   if (!user && !admin) {

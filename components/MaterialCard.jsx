@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { formatShortDate } from '@/lib/datetime';
 
 export default function MaterialCard({ material, canDelete, canVerify, onDeleted, onVerified }) {
   const [deleting, setDeleting] = useState(false);
@@ -12,9 +13,7 @@ export default function MaterialCard({ material, canDelete, canVerify, onDeleted
     catch { return 'link'; }
   })();
 
-  const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', {
-    month: 'short', day: 'numeric'
-  });
+  const fmtDate = formatShortDate;
 
   async function handleDelete() {
     if (!confirm('Delete this material?')) return;
@@ -54,9 +53,13 @@ export default function MaterialCard({ material, canDelete, canVerify, onDeleted
             <span className="tag" style={{ background: 'var(--sky)', color: 'var(--blue)' }}>
               🔗 {domain}
             </span>
-            {verified && (
+            {verified ? (
               <span className="tag" style={{ background: 'var(--greenbg)', color: 'var(--green)' }}>
                 ✓ Verified
+              </span>
+            ) : material.type === 'community' && (
+              <span className="tag" style={{ background: 'var(--goldbg)', color: 'var(--gold)' }}>
+                Unverified
               </span>
             )}
           </div>

@@ -11,7 +11,10 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   display_name TEXT,
-  always_anonymous BOOLEAN DEFAULT FALSE
+  always_anonymous BOOLEAN DEFAULT FALSE,
+  last_seen_at TIMESTAMPTZ,                          -- "Since your last visit" card on the home page
+  must_change_password BOOLEAN NOT NULL DEFAULT FALSE, -- true for new accounts and after an admin reset
+  reset_requested_at TIMESTAMPTZ                      -- set by the "Forgot password" page
 );
 
 -- ============================================================
@@ -85,3 +88,16 @@ CREATE TABLE IF NOT EXISTS materials (
 
 CREATE INDEX IF NOT EXISTS materials_lookup_idx 
   ON materials (subject_id, term, type, created_at DESC);
+
+-- ============================================================
+-- LOGIN ATTEMPTS (rate limiting)
+-- One row per failed attempt; rows older than a day are deleted automatically.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id BIGSERIAL PRIMARY KEY,
+  key TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS login_attempts_key_idx
+  ON login_attempts (key, created_at);

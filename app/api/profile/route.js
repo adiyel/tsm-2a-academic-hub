@@ -1,22 +1,13 @@
 import { NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
+import { getStudent } from '@/lib/student-auth';
 import { sql } from '@/lib/db';
 
-function getSecret() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) {
-    throw new Error('AUTH_SECRET is not set');
-  }
-  return new TextEncoder().encode(secret);
-}
-
 export async function GET(req) {
-  const token = req.cookies.get('student_session')?.value;
-  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const student = await getStudent(req);
+  if (!student) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { payload } = await jwtVerify(token, getSecret());
-    const { rows } = await sql`SELECT id, email, display_name, always_anonymous, created_at FROM users WHERE id = ${payload.userId}`;
+    const { rows } = await sql`SELECT id, email, display_name, always_anonymous, created_at FROM users WHERE id = ${student.userId}`;
     const user = rows[0];
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
@@ -38,22 +29,22 @@ export async function GET(req) {
     `;
 
     return NextResponse.json({ user, stats: stats[0], recent });
-  } catch {
-    return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+  } catch (err) {
+    console.error('Profile load failed:', err);
+    return NextResponse.json({ error: 'Could not load your profile.' }, { status: 500 });
   }
 }
 
 export async function PATCH(req) {
-  const token = req.cookies.get('student_session')?.value;
-  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const student = await getStudent(req);
+  if (!student) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await req.json();
+  const body = await req.json().catch(() => ({}));
   try {
-    const { payload } = await jwtVerify(token, getSecret());
     await sql`
       UPDATE users 
       SET display_name = ${body.displayName}, always_anonymous = ${body.alwaysAnonymous} 
-      WHERE id = ${payload.userId}
+      WHERE id = ${student.userId}
     `;
     return NextResponse.json({ success: true });
   } catch {

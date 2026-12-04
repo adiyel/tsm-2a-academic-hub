@@ -34,9 +34,9 @@ export default async function ResourcesPage() {
                 fontSize: s.code && s.code.length > 6 ? '0.55rem' : (s.code && s.code.length > 4 ? '0.65rem' : '0.85rem'),
                 fontWeight: 900,
                 whiteSpace: 'nowrap',     
-                width: '48px',            // <--- FIXED WIDTH
-                height: '48px',           // <--- FIXED HEIGHT
-                borderRadius: '12px',     // <--- Looks like a nice rounded app icon
+                width: '48px',
+                height: '48px',
+                borderRadius: '12px',
                 marginBottom: '12px'
               }}>
                 {s.code || '📖'}

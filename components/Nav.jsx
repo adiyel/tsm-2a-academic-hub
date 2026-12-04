@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 const PUBLIC_LINKS = [
@@ -13,6 +13,7 @@ const PUBLIC_LINKS = [
 
 export default function Nav() {
   const pathname = usePathname();
+  const router = useRouter();
   const [session, setSession] = useState({
     loggedIn: false,
     isAdmin: false,
@@ -31,12 +32,17 @@ export default function Nav() {
         loggedIn: Boolean(me.loggedIn),
         isAdmin: Boolean(admin.admin),
       });
+
+      // Students on a temporary password have to choose their own before using the site.
+      if (me.loggedIn && me.mustChangePassword && pathname !== '/change-password') {
+        router.replace('/change-password');
+      }
     });
 
     return () => {
       alive = false;
     };
-  }, [pathname]);
+  }, [pathname, router]);
 
   return (
     <nav className="nav">

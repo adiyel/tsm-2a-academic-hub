@@ -1,6 +1,7 @@
 import './globals.css';
 import { Inter } from 'next/font/google';
 import Nav from '@/components/Nav';
+import PWAInstall from '@/components/PWAInstall';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
@@ -8,6 +9,23 @@ const inter = Inter({ subsets: ['latin'], display: 'swap' });
 export const metadata = {
   title: 'TSM 2A Academic Hub',
   description: 'Practice quizzes, class leaderboard, and study resources for TSM 2A.',
+  applicationName: 'TSM 2A Hub',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: 'TSM 2A Hub', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#102a43',
 };
 
 export default function RootLayout({ children }) {
@@ -27,6 +45,7 @@ export default function RootLayout({ children }) {
               Made by TSM 2A MAYOR
             </div>
           </footer>
+          <PWAInstall />
         </ThemeProvider>
       </body>
     </html>

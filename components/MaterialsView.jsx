@@ -15,15 +15,20 @@ export default function MaterialsView({ initialMaterials, subjectId, term }) {
   }
 
   useEffect(() => {
-    // Determine current user
-    fetch('/api/auth/me').then(r => r.json()).then(async (data) => {
-      if (!data.loggedIn) {
-        setMe({ loggedIn: false, isAdmin: false, userId: null });
-        return;
-      }
-      const adminRes = await fetch('/api/admin/session').then(r => r.json()).catch(() => ({}));
-      setMe({ loggedIn: true, isAdmin: Boolean(adminRes.admin), userId: data.userId || null });
+    let alive = true;
+    // A student session and an admin session are separate, so check both on their own.
+    Promise.all([
+      fetch('/api/auth/me').then((r) => r.json()).catch(() => ({ loggedIn: false })),
+      fetch('/api/admin/session').then((r) => r.json()).catch(() => ({ admin: false })),
+    ]).then(([student, admin]) => {
+      if (!alive) return;
+      setMe({
+        loggedIn: Boolean(student.loggedIn),
+        isAdmin: Boolean(admin.admin),
+        userId: student.userId ?? null,
+      });
     });
+    return () => { alive = false; };
   }, []);
 
   const official = materials.filter(m => m.type === 'official');
@@ -57,11 +62,11 @@ export default function MaterialsView({ initialMaterials, subjectId, term }) {
           </h2>
         </div>
 
-        {me.loggedIn && (
+        {(me.loggedIn || me.isAdmin) && (
           <AddMaterialForm subjectId={subjectId} term={term} onAdded={reload} />
         )}
 
-        {!me.loggedIn && (
+        {!me.loggedIn && !me.isAdmin && (
           <p className="note" style={{ marginBottom: 12 }}>
             Log in to add your own reviewer.
           </p>
@@ -74,7 +79,7 @@ export default function MaterialsView({ initialMaterials, subjectId, term }) {
             <MaterialCard
               key={m.id}
               material={m}
-              canDelete={me.isAdmin || m.uploadedBy === me.userId}
+              canDelete={me.isAdmin || (me.userId !== null && m.uploadedBy === me.userId)}
               canVerify={me.isAdmin}
               onDeleted={reload}
               onVerified={reload}

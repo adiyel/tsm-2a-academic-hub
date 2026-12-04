@@ -1,40 +1,56 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { SignJWT } from 'jose';
 import { sql } from '@/lib/db';
+import { setStudentSession } from '@/lib/student-auth';
+import { clientIp, checkLimits, recordFailures, clearFailures, waitMessage } from '@/lib/ratelimit';
 
-function getSecret() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) {
-    throw new Error('AUTH_SECRET is not set');
-  }
-  return new TextEncoder().encode(secret);
+const MAX_FAILS_PER_EMAIL = 5;
+const MAX_FAILS_PER_IP = 20;
+
+// Used so a wrong email takes as long to reject as a wrong password.
+let dummyHash = null;
+function getDummyHash() {
+  if (!dummyHash) dummyHash = bcrypt.hashSync('not-a-real-password', 10);
+  return dummyHash;
 }
 
 export async function POST(req) {
-  const { email, password } = await req.json();
+  const body = await req.json().catch(() => null);
+  const email = String(body?.email ?? '').trim().toLowerCase();
+  const password = String(body?.password ?? '');
 
-  const { rows } = await sql`SELECT * FROM users WHERE email = ${email}`;
+  if (!email || !password) {
+    return NextResponse.json({ error: 'Enter your email and password.' }, { status: 400 });
+  }
+
+  const ip = clientIp(req);
+  const emailKey = `login:email:${email}`;
+  const ipKey = `login:ip:${ip}`;
+
+  const rules = [{ key: emailKey, max: MAX_FAILS_PER_EMAIL }];
+  if (ip !== 'unknown') rules.push({ key: ipKey, max: MAX_FAILS_PER_IP });
+
+  const limit = await checkLimits(rules);
+  if (limit.blocked) {
+    return NextResponse.json(
+      { error: waitMessage(limit.retryAfterSeconds), retryAfterSeconds: limit.retryAfterSeconds },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  const { rows } = await sql`SELECT * FROM users WHERE lower(email) = ${email}`;
   const user = rows[0];
+  const valid = await bcrypt.compare(password, user ? user.password_hash : getDummyHash());
 
-  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+  if (!user || !valid) {
+    await recordFailures(ip === 'unknown' ? [emailKey] : [emailKey, ipKey]);
     return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
   }
 
-  // Create a secure session token
-  const token = await new SignJWT({ userId: user.id, email: user.email })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setExpirationTime('7d')
-    .sign(getSecret());
+  await clearFailures([emailKey]);
 
-  const res = NextResponse.json({ success: true });
-  res.cookies.set('student_session', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7, // 7 days
-  });
-  
+  const mustChange = user.must_change_password === true;
+  const res = NextResponse.json({ success: true, mustChangePassword: mustChange });
+  await setStudentSession(res, { userId: user.id, email: user.email, mustChange });
   return res;
 }

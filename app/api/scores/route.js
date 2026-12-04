@@ -1,14 +1,7 @@
 import { NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
+import { getStudent } from '@/lib/student-auth';
 import { addScore, listScores, rankOfScore, clearScores, sql } from '@/lib/db';
 import { isAdmin } from '@/lib/auth';
-
-// 1. Lazy getter for the secret
-function getSecret() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) throw new Error('AUTH_SECRET environment variable is not set.');
-  return new TextEncoder().encode(secret);
-}
 
 export const dynamic = 'force-dynamic';
 
@@ -33,16 +26,7 @@ export async function POST(req) {
   const percent = Math.round((scoreNum / totalNum) * 100);
   const durationSeconds = Number(body?.durationSeconds) || null;
 
-  const token = req.cookies.get('student_session')?.value;
-  let userPayload = null;
-  
-  if (token) {
-    try {
-      // 2. Use the lazy getter here
-      const { payload } = await jwtVerify(token, getSecret());
-      userPayload = payload;
-    } catch {}
-  }
+  const userPayload = await getStudent(req);
 
   if (!userPayload) {
     return NextResponse.json({ error: 'You must be logged in to submit a score.' }, { status: 401 });

@@ -1,15 +1,11 @@
 import Link from 'next/link';
-import { cookies } from 'next/headers';
-import { jwtVerify } from 'jose';
-import { listAnnouncements, listScores, listQuestions, listQuizzes, getLastSeen, updateLastSeen, getRecentActivity } from '@/lib/db';
+import { isAdmin } from '@/lib/auth';
+import { getStudentFromCookies } from '@/lib/student-auth';
+import { listAnnouncements, listScores, listQuestions, listQuizzes, getLastSeen, getRecentActivity } from '@/lib/db';
+import { formatLongDate, formatPostedAt, manilaDayKey, daysUntil } from '@/lib/datetime';
+import SinceLastVisit from '@/components/SinceLastVisit';
 
 export const dynamic = 'force-dynamic';
-
-function getSecret() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) throw new Error('AUTH_SECRET is not set');
-  return new TextEncoder().encode(secret);
-}
 
 export default async function HomePage() {
   let questions = [];
@@ -18,15 +14,10 @@ export default async function HomePage() {
   let quizzes = [];
   let recentActivity = { announcements: [], exams: [], materials: [] };
 
-  // 1. Get logged-in user
-  let userId = null;
-  const token = cookies().get('student_session')?.value;
-  if (token) {
-    try {
-      const { payload } = await jwtVerify(token, getSecret());
-      userId = payload.userId;
-    } catch {}
-  }
+  // 1. Who is looking? (students see "since your last visit", admins see the Admin tile)
+  const student = await getStudentFromCookies();
+  const userId = student?.userId ?? null;
+  const admin = await isAdmin();
 
   // 2. Fetch data
   try {
@@ -37,14 +28,18 @@ export default async function HomePage() {
       listQuizzes(),
     ]);
 
-    if (userId) {
-      const lastSeen = await getLastSeen(userId);
-      recentActivity = await getRecentActivity(lastSeen);
-      // Update last seen *after* fetching
-      await updateLastSeen(userId);
-    }
   } catch (err) {
     console.error('Home data error:', err);
+  }
+
+  // The "since your last visit" card stays until the student dismisses it,
+  // so refreshing the page doesn't make it vanish.
+  if (userId) {
+    try {
+      recentActivity = await getRecentActivity(await getLastSeen(userId));
+    } catch (err) {
+      console.error('Recent activity error:', err);
+    }
   }
 
   const now = new Date();
@@ -52,17 +47,12 @@ export default async function HomePage() {
     .filter(q => q.date && new Date(q.date) >= now)
     .sort((a, b) => new Date(a.date) - new Date(b.date));
   
-  const nearestDateStr = upcomingQuizzes[0] 
-    ? new Date(upcomingQuizzes[0].date).toDateString() 
-    : null;
-  
-  const nextExams = upcomingQuizzes.filter(q => 
-    new Date(q.date).toDateString() === nearestDateStr
-  );
-  
-  const daysUntil = upcomingQuizzes[0] 
-    ? Math.ceil((new Date(upcomingQuizzes[0].date) - now) / (1000 * 60 * 60 * 24))
-    : null;
+  const nearestDay = upcomingQuizzes[0] ? manilaDayKey(upcomingQuizzes[0].date) : null;
+
+  const nextExams = upcomingQuizzes.filter(q => manilaDayKey(q.date) === nearestDay);
+
+  // Calendar days in Philippine time, so "1 day left" flips at midnight in Manila.
+  const daysLeft = upcomingQuizzes[0] ? daysUntil(upcomingQuizzes[0].date, now) : null;
 
   const recentlyAdded = quizzes
     .sort((a, b) => {
@@ -72,11 +62,20 @@ export default async function HomePage() {
     })
     .slice(0, 3);
 
-  // Check if there are any new updates to show
-  const hasUpdates = 
-    recentActivity.announcements.length > 0 || 
-    recentActivity.exams.length > 0 || 
-    recentActivity.materials.length > 0;
+  // Flatten the recent activity into a simple list for the card.
+  const activityItems = [
+    ...recentActivity.announcements.map((a) => ({
+      key: `a-${a.id}`, icon: '📢', label: a.title, date: new Date(a.created_at).toISOString(),
+    })),
+    ...recentActivity.exams.map((e) => ({
+      key: `e-${e.exam_id}`, icon: '📝', label: e.title, date: new Date(e.created_at).toISOString(),
+      href: `/quiz/${e.exam_id}`,
+    })),
+    ...recentActivity.materials.map((m) => ({
+      key: `m-${m.id}`, icon: '📚', label: `${m.title} (${m.term})`, date: new Date(m.created_at).toISOString(),
+      href: '/resources',
+    })),
+  ];
 
   return (
     <>
@@ -94,40 +93,12 @@ export default async function HomePage() {
         </div>
       </header>
 
-      {/* 🆕 WHAT'S NEW CARD */}
-      {hasUpdates && (
-        <section className="card" style={{ marginBottom: 18, borderLeft: '4px solid var(--gold)' }}>
-          <h2 style={{ margin: '0 0 12px', color: 'var(--navy)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-            🆕 Since your last visit
-          </h2>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {recentActivity.announcements.map(a => (
-              <div key={`a-${a.id}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>📢 <strong>{a.title}</strong></span>
-                <span className="note">{new Date(a.created_at).toLocaleDateString()}</span>
-              </div>
-            ))}
-            {recentActivity.exams.map(e => (
-              <div key={`e-${e.exam_id}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>📝 <strong>{e.title}</strong></span>
-                <span className="note">{new Date(e.created_at).toLocaleDateString()}</span>
-              </div>
-            ))}
-            {recentActivity.materials.map(m => (
-              <div key={`m-${m.id}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>📚 <strong>{m.title}</strong> ({m.term})</span>
-                <span className="note">{new Date(m.created_at).toLocaleDateString()}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {userId && activityItems.length > 0 && <SinceLastVisit items={activityItems} />}
 
       {/* EXAM COUNTDOWN BANNER */}
-      {nextExams.length > 0 && daysUntil !== null && daysUntil >= 0 && (
+      {nextExams.length > 0 && daysLeft !== null && daysLeft >= 0 && (
         <div className="card" style={{ background: 'var(--navy)', color: 'white', marginBottom: 24, textAlign: 'center', border: '1px solid #246b91' }}>
-          <div className="eyebrow" style={{ color: '#b8d9e9' }}>Next Scheduled Event{daysUntil === 0 ? ' (TODAY)' : ''}</div>
+          <div className="eyebrow" style={{ color: '#b8d9e9' }}>Next Scheduled Event{daysLeft === 0 ? ' (TODAY)' : ''}</div>
           
           <div style={{ margin: '12px 0' }}>
             {nextExams.map(ex => (
@@ -136,10 +107,10 @@ export default async function HomePage() {
           </div>
 
           <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--gold)', letterSpacing: '-1px' }}>
-            {daysUntil === 0 ? 'TODAY' : `${daysUntil} Day${daysUntil === 1 ? '' : 's'} Left`}
+            {daysLeft === 0 ? 'TODAY' : `${daysLeft} Day${daysLeft === 1 ? '' : 's'} Left`}
           </div>
           <p style={{ margin: 0, opacity: 0.8, fontWeight: 'bold' }}>
-            {new Date(nextExams[0].date).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            {formatLongDate(nextExams[0].date)}
           </p>
           <Link href="/quiz" className="btn btn-ghost btn-sm" style={{ marginTop: 12, background: 'white', color: 'var(--navy)' }}>
             Review Material →
@@ -169,8 +140,7 @@ export default async function HomePage() {
                 </span>
                 <span>·</span>
                 <span>
-                  {new Date(a.createdAt).toLocaleString('en-US', { month: 'long', day: 'numeric' })}{' '}
-                  {new Date(a.createdAt).toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                  {formatPostedAt(a.createdAt)}
                 </span>
               </div>
             </div>
@@ -184,7 +154,7 @@ export default async function HomePage() {
           <h2 style={{ margin: '0 0 12px', color: 'var(--navy)', fontSize: '1.1rem' }}>✨ Recently Added Assessments</h2>
           <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 10 }}>
             {recentlyAdded.map(q => (
-              <Link href={`/quiz/${encodeURIComponent(q.title)}`} key={q.title} style={{ 
+              <Link href={q.examId ? `/quiz/${q.examId}` : `/quiz/${encodeURIComponent(q.title)}`} key={q.examId || q.title} style={{ 
                 minWidth: 220, padding: 12, border: '1px solid var(--line)', borderRadius: 8, textDecoration: 'none', color: 'inherit', background: 'var(--bg)'
               }}>
                 <div className="tag" style={{ fontSize: '.7rem', marginBottom: 6 }}>{q.type || 'Mock Quiz'}</div>
@@ -210,11 +180,13 @@ export default async function HomePage() {
           <h3>Study Resources</h3>
           <p>Reviewers and materials shared by the class.</p>
         </Link>
-        <Link href="/admin" className="tile">
-          <div className="icon">🔐</div>
-          <h3>Admin</h3>
-          <p>Manage exams, materials, announcements, and students.</p>
-        </Link>
+        {admin && (
+          <Link href="/admin" className="tile">
+            <div className="icon">🔐</div>
+            <h3>Admin</h3>
+            <p>Manage exams, materials, announcements, and students.</p>
+          </Link>
+        )}
       </div>
 
       {/* CALENDAR SECTION */}

@@ -1,27 +1,10 @@
 import { NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
 import { isAdmin } from '@/lib/auth';
+import { getStudent } from '@/lib/student-auth';
 import { listMaterials, createMaterial, getUserById } from '@/lib/db';
 import { validateMaterialPayload } from '@/lib/validate';
 
-function getSecret() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) throw new Error('AUTH_SECRET is not set');
-  return new TextEncoder().encode(secret);
-}
-
 export const dynamic = 'force-dynamic';
-
-async function getUser(req) {
-  const token = req.cookies.get('student_session')?.value;
-  if (!token) return null;
-  try {
-    const { payload } = await jwtVerify(token, getSecret());
-    return payload;
-  } catch {
-    return null;
-  }
-}
 
 export async function GET(req) {
   const url = new URL(req.url);
@@ -39,7 +22,7 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const user = await getUser(req);
+    const user = await getStudent(req);
     const admin = await isAdmin();
 
     // Allow if they are a student OR an admin
@@ -62,16 +45,15 @@ export async function POST(req) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    // Safely get the name
+    // Official materials are always credited to "Admin"; students are credited by name.
     let displayName = 'Admin';
-    if (user) {
+    if (!admin && user) {
       const dbUser = await getUserById(user.userId);
-      displayName = dbUser?.name || dbUser?.username || (user.email ? user.email.split('@')[0] : 'Student');
+      displayName = dbUser?.name || (user.email ? user.email.split('@')[0] : 'Student');
     }
 
     const materialData = {
       ...result.value,
-      term: result.value.term.toLowerCase(),
       type: admin ? 'official' : 'community',
       uploadedBy: admin ? null : (user?.userId || null),
       uploadedByName: displayName,
@@ -81,8 +63,8 @@ export async function POST(req) {
     return NextResponse.json({ material: created }, { status: 201 });
 
   } catch (error) {
-    // This will catch any database errors and return them as JSON so the frontend doesn't crash
-    console.error("POST API ERROR:", error);
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+    // Log the real error for the developer, but never send database details to the browser.
+    console.error('Material upload failed:', error);
+    return NextResponse.json({ error: 'Could not save the material. Please try again.' }, { status: 500 });
   }
 }

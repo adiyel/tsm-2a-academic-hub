@@ -1,22 +1,16 @@
 import { NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
+import { getStudent } from '@/lib/student-auth';
 
-function getSecret() {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) {
-    throw new Error('AUTH_SECRET is not set');
-  }
-  return new TextEncoder().encode(secret);
-}
+export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
-  const token = req.cookies.get('student_session')?.value;
-  if (!token) return NextResponse.json({ loggedIn: false });
+  const student = await getStudent(req, { allowMustChange: true });
+  if (!student) return NextResponse.json({ loggedIn: false });
 
-  try {
-    const { payload } = await jwtVerify(token, getSecret());
-    return NextResponse.json({ loggedIn: true, email: payload.email });
-  } catch {
-    return NextResponse.json({ loggedIn: false });
-  }
+  return NextResponse.json({
+    loggedIn: true,
+    userId: student.userId,
+    email: student.email,
+    mustChangePassword: student.mustChange,
+  });
 }

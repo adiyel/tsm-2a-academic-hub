@@ -1,22 +1,8 @@
 import { NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
 import { isAdmin } from '@/lib/auth';
-import {
-  listQuestions,
-  createExam,
-  sql
-} from '@/lib/db';
+import { getStudent } from '@/lib/student-auth';
+import { listQuestions, createExam } from '@/lib/db';
 import { validateExamPayload } from '@/lib/validate';
-
-function getSecret() {
-  const secret = process.env.AUTH_SECRET;
-
-  if (!secret) {
-    throw new Error('AUTH_SECRET is not set');
-  }
-
-  return new TextEncoder().encode(secret);
-}
 
 export const dynamic = 'force-dynamic';
 
@@ -41,19 +27,9 @@ export async function GET(req) {
   }
 
   // Student path: must be logged in
-  const token = req.cookies.get('student_session')?.value;
-  let isStudent = false;
+  const student = await getStudent(req);
 
-  if (token) {
-    try {
-      await jwtVerify(token, getSecret());
-      isStudent = true;
-    } catch {
-      // Invalid or expired token
-    }
-  }
-
-  if (!isStudent) {
+  if (!student) {
     return NextResponse.json(
       { error: 'Unauthorized.' },
       { status: 401 }
@@ -87,40 +63,7 @@ export async function POST(req) {
 
   const body = await req.json().catch(() => null);
 
-  // Add event or deadline
-  if (body && body.type === 'event') {
-    if (!body.title || !body.date) {
-      return NextResponse.json(
-        { error: 'Title and date are required.' },
-        { status: 400 }
-      );
-    }
-
-    try {
-      await sql`
-        INSERT INTO events (title, description, event_date)
-        VALUES (
-          ${body.title},
-          ${body.description || ''},
-          ${body.date}
-        )
-      `;
-
-      return NextResponse.json(
-        { success: true, message: 'Event added!' },
-        { status: 201 }
-      );
-    } catch (e) {
-      console.error('Failed to add event:', e);
-
-      return NextResponse.json(
-        { error: 'Failed to add event. Please check your database.' },
-        { status: 500 }
-      );
-    }
-  }
-
-  // Existing exam import logic
+  // Create a new exam (from the quiz editor or a JSON import)
   const result = validateExamPayload(body);
 
   if (result.error) {
@@ -130,10 +73,14 @@ export async function POST(req) {
     );
   }
 
-  const examId = await createExam(result.value);
-
-  return NextResponse.json(
-    { success: true, examId },
-    { status: 201 }
-  );
+  try {
+    const examId = await createExam(result.value);
+    return NextResponse.json({ success: true, examId }, { status: 201 });
+  } catch (err) {
+    console.error('Could not create exam:', err);
+    return NextResponse.json(
+      { error: 'Could not save the exam. Please try again.' },
+      { status: 500 }
+    );
+  }
 }

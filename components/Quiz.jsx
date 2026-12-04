@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { shuffle } from '@/lib/shuffle';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -50,22 +51,13 @@ export default function Quiz({ topic }) {
           return;
         }
   
-        // SHUFFLE QUESTIONS
-        list = [...list].sort(() => Math.random() - 0.5);
-  
-        // SHUFFLE OPTIONS PER QUESTION
-        list = list.map(q => {
-          const originalOptions = q.options;
-          const correctAnswer = originalOptions[q.answerIndex];
-          
-          // Shuffle options
-          const shuffled = [...originalOptions].sort(() => Math.random() - 0.5);
-          const newAnswerIndex = shuffled.indexOf(correctAnswer);
-  
+        // Shuffle the questions, then the options of each question.
+        list = shuffle(list).map((q) => {
+          const entries = shuffle(q.options.map((text, i) => ({ text, correct: i === q.answerIndex })));
           return {
             ...q,
-            options: shuffled,
-            answerIndex: newAnswerIndex,
+            options: entries.map((e) => e.text),
+            answerIndex: entries.findIndex((e) => e.correct),
           };
         });
   

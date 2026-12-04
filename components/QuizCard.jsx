@@ -2,10 +2,13 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { formatDateTime } from '@/lib/datetime';
 
 export default function QuizCard({ quiz, isPractice }) {
   const isExam = quiz.type === 'Mock Examination';
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState('idle'); // idle | copied | failed
+  const copied = copyState === 'copied';
+  const failed = copyState === 'failed';
 
   let borderColor = 'var(--blue)';
   let tagBg = 'var(--sky)';
@@ -35,11 +38,11 @@ export default function QuizCard({ quiz, isPractice }) {
     const shareUrl = `${window.location.origin}${quizLink}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyState('copied');
     } catch {
-      alert('Could not copy link.');
+      setCopyState('failed');
     }
+    setTimeout(() => setCopyState('idle'), 2000);
   };
 
   return (
@@ -61,7 +64,7 @@ export default function QuizCard({ quiz, isPractice }) {
         <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--navy)' }}>{quiz.title}</h3>
         {quiz.date && (
           <div className="note" style={{ marginTop: 4, fontWeight: 600 }}>
-            🕒 {new Date(quiz.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+            🕒 {formatDateTime(quiz.date)}
           </div>
         )}
       </Link>
@@ -73,18 +76,19 @@ export default function QuizCard({ quiz, isPractice }) {
         </div>
         <button
           onClick={handleCopy}
-          title={copied ? 'Copied!' : 'Copy link'}
+          title={copied ? 'Copied!' : failed ? 'Could not copy. Copy the link from the address bar instead.' : 'Copy link'}
+          aria-label={copied ? 'Link copied' : failed ? 'Could not copy link' : 'Copy link'}
           style={{
-            background: copied ? 'var(--greenbg)' : 'var(--bg)',
+            background: copied ? 'var(--greenbg)' : failed ? 'var(--redbg)' : 'var(--bg)',
             border: '1px solid var(--line)',
             borderRadius: 8,
             padding: '6px 10px',
             cursor: 'pointer',
             fontSize: '0.9rem',
-            color: copied ? 'var(--green)' : 'var(--muted)',
+            color: copied ? 'var(--green)' : failed ? 'var(--red)' : 'var(--muted)',
           }}
         >
-          {copied ? '✓' : '🔗'}
+          {copied ? '✓' : failed ? '✗' : '🔗'}
         </button>
       </div>
     </div>

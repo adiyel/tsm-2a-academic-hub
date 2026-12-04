@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/app/providers/ThemeProvider';
+import { formatDate } from '@/lib/datetime';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -131,8 +132,8 @@ export default function ProfilePage() {
             <input type="password" className="input" value={currentPass} onChange={(e) => setCurrentPass(e.target.value)} required />
           </div>
           <div className="field">
-            <label>New Password</label>
-            <input type="password" className="input" value={newPass} onChange={(e) => setNewPass(e.target.value)} required />
+            <label>New Password (at least 8 characters)</label>
+            <input type="password" className="input" value={newPass} onChange={(e) => setNewPass(e.target.value)} required minLength={8} />
           </div>
           <button className="btn btn-ghost" type="submit">Update Password</button>
         </form>
@@ -167,7 +168,7 @@ export default function ProfilePage() {
               {data.recent.map((r, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: 10, background: 'var(--bg)', borderRadius: 8 }}>
                   <span style={{ fontWeight: 700 }}>{r.score} / {r.total}</span>
-                  <span className="note">{new Date(r.created_at).toLocaleDateString()}</span>
+                  <span className="note">{formatDate(r.created_at)}</span>
                 </div>
               ))}
             </div>

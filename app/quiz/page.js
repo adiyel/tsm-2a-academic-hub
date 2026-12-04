@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { listQuizzes } from '@/lib/db';
 import QuizCard from '@/components/QuizCard';
+import { formatLongDate, manilaDayKey, daysUntil } from '@/lib/datetime';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,28 +22,18 @@ export default async function QuizMenuPage() {
   const practice = sorted.filter(q => !q.date);
   const archived = sorted.filter(q => q.date && new Date(q.date) < now);
 
-  // Group upcoming by Date String (e.g., "Tuesday, November 24")
+  // Group upcoming by calendar day in Philippine time (e.g., "Tuesday, November 24")
   const groupedByDate = {};
   upcoming.forEach(q => {
-    const dateStr = new Date(q.date).toLocaleDateString('en-US', { 
-      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
-    });
+    const dateStr = formatLongDate(q.date);
     if (!groupedByDate[dateStr]) groupedByDate[dateStr] = [];
     groupedByDate[dateStr].push(q);
   });
 
-  // Countdown logic: Find the nearest DAY, then get all exams on that day
-  const nearestDateStr = upcoming[0] 
-    ? new Date(upcoming[0].date).toDateString() 
-    : null;
-  
-  const nextExams = upcoming.filter(q => 
-    new Date(q.date).toDateString() === nearestDateStr
-  );
-  
-  const daysUntil = upcoming[0] 
-    ? Math.ceil((new Date(upcoming[0].date) - now) / (1000 * 60 * 60 * 24))
-    : null;
+  // Countdown logic: find the nearest day, then get all exams on that day
+  const nearestDay = upcoming[0] ? manilaDayKey(upcoming[0].date) : null;
+  const nextExams = upcoming.filter(q => manilaDayKey(q.date) === nearestDay);
+  const daysLeft = upcoming[0] ? daysUntil(upcoming[0].date, now) : null;
 
   return (
     <>
@@ -53,9 +44,9 @@ export default async function QuizMenuPage() {
       </header>
 
       {/* COUNTDOWN WIDGET (Shows ALL exams on the nearest day) */}
-      {nextExams.length > 0 && daysUntil !== null && daysUntil >= 0 && (
+      {nextExams.length > 0 && daysLeft !== null && daysLeft >= 0 && (
         <div className="card" style={{ background: 'var(--navy)', color: 'white', marginBottom: 24, textAlign: 'center', border: '1px solid #246b91' }}>
-          <div className="eyebrow" style={{ color: '#b8d9e9' }}>Next Scheduled Event{daysUntil === 0 ? ' (TODAY)' : ''}</div>
+          <div className="eyebrow" style={{ color: '#b8d9e9' }}>Next Scheduled Event{daysLeft === 0 ? ' (TODAY)' : ''}</div>
           
           <div style={{ margin: '12px 0' }}>
             {nextExams.map(ex => (
@@ -64,10 +55,10 @@ export default async function QuizMenuPage() {
           </div>
 
           <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--gold)', letterSpacing: '-1px' }}>
-            {daysUntil === 0 ? 'TODAY' : `${daysUntil} Day${daysUntil === 1 ? '' : 's'} Left`}
+            {daysLeft === 0 ? 'TODAY' : `${daysLeft} Day${daysLeft === 1 ? '' : 's'} Left`}
           </div>
           <p style={{ margin: 0, opacity: 0.8, fontWeight: 'bold' }}>
-            {new Date(nextExams[0].date).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            {formatLongDate(nextExams[0].date)}
           </p>
         </div>
       )}
