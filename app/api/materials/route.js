@@ -12,10 +12,15 @@ export async function GET(req) {
   const term = url.searchParams.get('term');
   const type = url.searchParams.get('type');
 
+  const student = await getStudent(req);
+  const admin = await isAdmin();
+
   const materials = await listMaterials({
     subjectId: subjectId ? Number(subjectId) : undefined,
     term: term || undefined,
     type: type || undefined,
+    userId: student?.userId ?? null,
+    includeReports: admin,
   });
   return NextResponse.json({ materials });
 }
