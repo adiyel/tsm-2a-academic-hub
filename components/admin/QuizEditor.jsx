@@ -43,6 +43,11 @@ function findProblem(title, subject, items) {
   return null;
 }
 
+const pushNote = (push) =>
+  !push ? '' : push.enabled
+    ? ` Notified ${push.sent} device${push.sent === 1 ? '' : 's'}.`
+    : ' Push notifications are not set up yet, so nobody was notified.';
+
 const draftKey = (examId) => `tsm2a-quiz-draft:${examId || 'new'}`;
 
 function readDraft(key) {
@@ -66,6 +71,7 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
   const [type, setType] = useState(initial?.type || 'Mock Quiz');
   const [date, setDate] = useState(toManilaInputValue(initial?.date));
   const [published, setPublished] = useState(initial ? initial.published !== false : true);
+  const [notify, setNotify] = useState(true);
   const [items, setItems] = useState(() => (initial?.questions?.length ? fromQuestions(initial.questions) : [blankItem()]));
   const [error, setError] = useState('');
   const [badIndex, setBadIndex] = useState(-1);
@@ -77,6 +83,8 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
 
   const isEditing = Boolean(examId);
   const key = draftKey(examId);
+  // Students are only notified when a quiz goes live: a new published quiz, or a draft being published.
+  const willNotify = published && (!isEditing || initial?.published === false);
 
   const current = snapshot({ title, subject, type, date, published, items });
   const baseline = useRef(null);
@@ -200,6 +208,7 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
         type,
         date: date || null, // typed in Philippine time; the server stores the exact moment
         published,
+        notify: willNotify ? notify : false,
         questions: items.map((q) => ({
           question: q.question.trim(),
           options: q.options.map((o) => o.trim()),
@@ -221,7 +230,7 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
       removeDraft(key);
       baseline.current = current;
       const what = isEditing ? 'Quiz updated.' : 'Quiz created.';
-      onSaved(published ? what : `${what} It is a draft, so students can't see it until you publish it.`);
+      onSaved(published ? `${what}${willNotify && notify ? pushNote(data.push) : ''}` : `${what} It is a draft, so students can't see it until you publish it.`);
     } catch {
       setError('Network error. Your changes are still here, so try saving again.');
     } finally {
@@ -296,6 +305,12 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
             <p className="note" style={{ marginTop: 6 }}>
               Use Draft while you prepare a quiz, then publish it from the quiz list.
             </p>
+            {willNotify && (
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, fontSize: '.88rem' }}>
+                <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+                Send a push notification when it goes live
+              </label>
+            )}
           </div>
         </div>
       </section>
