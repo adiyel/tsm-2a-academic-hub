@@ -4,6 +4,7 @@ import { getStudentFromCookies } from '@/lib/student-auth';
 import { listAnnouncements, listScores, listQuestions, listQuizzes, getLastSeen, getRecentActivity } from '@/lib/db';
 import { formatLongDate, formatPostedAt, manilaDayKey, daysUntil } from '@/lib/datetime';
 import SinceLastVisit from '@/components/SinceLastVisit';
+import AnnouncementBody from '@/components/AnnouncementBody';
 
 export const dynamic = 'force-dynamic';
 
@@ -132,7 +133,7 @@ export default async function HomePage() {
                 {a.pinned ? '📌 ' : ''}
                 {a.title}
               </div>
-              <p style={{ margin: '4px 0', color: '#40576a', fontSize: '.95rem' }}>{a.body}</p>
+              <AnnouncementBody text={a.body} />
               
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '.8rem', color: 'var(--muted)' }}>
                 <span style={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--navy)' }}>
