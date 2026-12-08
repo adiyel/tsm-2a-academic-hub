@@ -27,6 +27,7 @@ export default function StudentsPanel() {
   const [reset, setReset] = useState(null); // { email, tempPassword, forced }
   const [resetError, setResetError] = useState('');
   const [copyState, setCopyState] = useState('idle');
+  const [nameNotice, setNameNotice] = useState('');
 
   const loadStudents = useCallback(async () => {
     try {
@@ -91,6 +92,24 @@ export default function StudentsPanel() {
         return;
       }
       setReset({ email: data.email, tempPassword: data.tempPassword, forced: data.forced });
+      loadStudents();
+    } catch {
+      setResetError('Network error. Please try again.');
+    }
+  }
+
+  async function resetName(student) {
+    if (!confirm(`Replace the display name "${student.displayName || ''}" of ${student.email} with a neutral one?`)) return;
+    setResetError('');
+    setNameNotice('');
+    try {
+      const res = await fetch(`/api/admin/students/${student.id}/reset-name`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setResetError(data.error || 'Could not reset the name.');
+        return;
+      }
+      setNameNotice(`${student.email} is now shown as "${data.displayName}".`);
       loadStudents();
     } catch {
       setResetError('Network error. Please try again.');
@@ -164,6 +183,7 @@ export default function StudentsPanel() {
         </div>
 
         {resetError && <div className="error" role="alert">{resetError}</div>}
+        {nameNotice && <div className="success" role="status">{nameNotice}</div>}
 
         {reset && (
           <div className="success" role="status" style={{ marginBottom: 14 }}>
@@ -205,17 +225,22 @@ export default function StudentsPanel() {
                 <div style={{ minWidth: 0 }}>
                   <div className="rq" style={{ marginBottom: 4, wordBreak: 'break-all' }}>{s.email}</div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                    {s.displayName && <span className="note">{s.displayName}</span>}
+                    {s.displayName && <span className="note">Name: <strong>{s.displayName}</strong></span>}
                     {s.resetRequestedAt && (
                       <span className="tag off" title={formatDateTime(s.resetRequestedAt)}>Reset requested</span>
                     )}
                     {s.mustChangePassword && <span className="tag on">Temporary password</span>}
                   </div>
                 </div>
-                <button className={`btn btn-sm ${s.resetRequestedAt ? 'btn-primary' : 'btn-ghost'}`}
-                        onClick={() => resetPassword(s)}>
-                  Reset password
-                </button>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {s.displayName && (
+                    <button className="btn btn-ghost btn-sm" onClick={() => resetName(s)}>Reset name</button>
+                  )}
+                  <button className={`btn btn-sm ${s.resetRequestedAt ? 'btn-primary' : 'btn-ghost'}`}
+                          onClick={() => resetPassword(s)}>
+                    Reset password
+                  </button>
+                </div>
               </div>
             ))}
           </div>
