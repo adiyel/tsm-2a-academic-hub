@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { formatDate } from '@/lib/datetime';
+import PushToggle from '@/components/PushToggle';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function ProfilePage() {
       .then((d) => {
         if (d.user) {
           setData(d);
-          setName(d.user.display_name || d.user.email.split('@')[0]);
+          setName(d.user.display_name || '');
           setAlwaysAnon(d.user.always_anonymous);
         }
       });
@@ -41,8 +42,14 @@ export default function ProfilePage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ displayName: name, alwaysAnonymous: alwaysAnon }),
     });
-    if (res.ok) setMsg({ type: 'success', text: 'Profile updated!' });
-    else setMsg({ type: 'error', text: 'Failed to update profile.' });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setName(d.displayName || name);
+      setData((prev) => (prev ? { ...prev, user: { ...prev.user, display_name: d.displayName || name } } : prev));
+      setMsg({ type: 'success', text: 'Profile updated!' });
+    } else {
+      setMsg({ type: 'error', text: d.error || 'Failed to update profile.' });
+    }
   }
 
   async function savePassword(e) {
@@ -101,14 +108,22 @@ export default function ProfilePage() {
         <h3 style={{ margin: '0 0 14px', color: 'var(--navy)' }}>Display Settings</h3>
         <form onSubmit={saveName}>
           <div className="field">
-            <label>Display Name</label>
+            <label htmlFor="display-name">Display Name (2–10 characters)</label>
             <input 
+              id="display-name"
               className="input" 
               value={name} 
               onChange={(e) => setName(e.target.value)} 
               placeholder="e.g. Juan D."
+              maxLength={10}
+              minLength={2}
               required
             />
+            <p className="note" style={{ marginTop: 6 }}>
+              Letters, numbers, spaces and . _ - ' only. Names are unique, and your class admin can see which
+              email each name belongs to.
+              {!data.user.display_name && ' You have not picked a name yet, so classmates may see the first part of your email until you do.'}
+            </p>
           </div>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '.9rem', marginBottom: 16 }}>
             <input 
@@ -122,6 +137,9 @@ export default function ProfilePage() {
           <button className="btn btn-primary" type="submit">Save Profile</button>
         </form>
       </section>
+
+      {/* NOTIFICATIONS */}
+      <PushToggle />
 
       {/* PASSWORD CHANGE */}
       <section className="card" style={{ marginBottom: 18 }}>

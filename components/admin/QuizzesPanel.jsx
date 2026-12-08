@@ -11,6 +11,8 @@ export default function QuizzesPanel() {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [workingId, setWorkingId] = useState(null);
 
+  const [subjectNames, setSubjectNames] = useState([]);
+
   const [jsonInput, setJsonInput] = useState('');
   const [importBusy, setImportBusy] = useState(false);
 
@@ -30,9 +32,11 @@ export default function QuizzesPanel() {
             type: q.examType || 'Mock Quiz',
             date: q.examDate,
             count: 0,
+            published: true,
           };
         }
         grouped[id].count++;
+        if (q.active === false) grouped[id].published = false;
       });
 
       setExams(
@@ -50,10 +54,41 @@ export default function QuizzesPanel() {
 
   useEffect(() => { load(); }, [load]);
 
+  // Subjects from the Subjects tab come first, so quizzes can be matched to their reviewers.
+  useEffect(() => {
+    fetch('/api/subjects', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setSubjectNames((d.subjects || []).map((s) => s.name)))
+      .catch(() => {});
+  }, []);
+
   const subjects = useMemo(
-    () => [...new Set((exams || []).map((e) => e.subject).filter(Boolean))].sort(),
-    [exams]
+    () => [...new Set([...subjectNames, ...(exams || []).map((e) => e.subject).filter(Boolean)])],
+    [exams, subjectNames]
   );
+
+  async function setPublished(examId, published) {
+    setMessage({ type: '', text: '' });
+    setWorkingId(examId);
+    try {
+      const res = await fetch(`/api/exams/${examId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ published }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage({ type: 'error', text: data.error || 'Could not update that quiz.' });
+        return;
+      }
+      setMessage({ type: 'success', text: published ? 'Quiz published. Students can see it now.' : 'Quiz moved to drafts. Students can no longer see it.' });
+      await load();
+    } catch {
+      setMessage({ type: 'error', text: 'Network error. Please try again.' });
+    } finally {
+      setWorkingId(null);
+    }
+  }
 
   async function openEditor(examId) {
     setMessage({ type: '', text: '' });
@@ -180,6 +215,7 @@ export default function QuizzesPanel() {
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4, flexWrap: 'wrap' }}>
                       <span className={`tag ${ex.type === 'Mock Examination' ? 'off' : 'on'}`}>{ex.type}</span>
+                      <span className={`tag ${ex.published ? 'on' : 'off'}`}>{ex.published ? 'Published' : 'Draft'}</span>
                       <span className="note">{ex.subject}</span>
                     </div>
                     <div className="rq" style={{ marginBottom: 4 }}>{ex.title}</div>
@@ -188,7 +224,15 @@ export default function QuizzesPanel() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {!legacy && <Link className="btn btn-ghost btn-sm" href={`/quiz/${ex.id}`} target="_blank">Preview ↗</Link>}
+                    {!legacy && ex.published && (
+                      <Link className="btn btn-ghost btn-sm" href={`/quiz/${ex.id}`} target="_blank">Open ↗</Link>
+                    )}
+                    {!legacy && (
+                      <button className={`btn btn-sm ${ex.published ? 'btn-ghost' : 'btn-primary'}`}
+                              onClick={() => setPublished(ex.id, !ex.published)} disabled={working}>
+                        {ex.published ? 'Unpublish' : 'Publish'}
+                      </button>
+                    )}
                     <button className="btn btn-ghost btn-sm" onClick={() => openEditor(ex.id)} disabled={legacy || working}
                             title={legacy ? 'Re-import this group to make it editable' : undefined}>
                       {working ? 'Opening…' : 'Edit'}
@@ -219,7 +263,7 @@ export default function QuizzesPanel() {
                 style={{ minHeight: 200, fontFamily: 'ui-monospace, monospace', fontSize: '.82rem' }}
                 value={jsonInput}
                 onChange={(e) => setJsonInput(e.target.value)}
-                placeholder='{ "title": "CCNA Exam", "subject": "Networking", "type": "Mock Examination", "date": "2026-12-10T09:00+08:00", "questions": [ ... ] }'
+                placeholder='{ "title": "CCNA Exam", "subject": "Networking", "type": "Mock Examination", "date": "2026-12-10T09:00+08:00", "published": false, "questions": [ ... ] }'
                 required
               />
             </div>

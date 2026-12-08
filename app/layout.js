@@ -6,9 +6,36 @@ import { ThemeProvider } from '@/app/providers/ThemeProvider';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
+// Absolute address of the site. Messenger and other apps need it to find the preview image.
+// Set NEXT_PUBLIC_SITE_URL to your real address (for example https://tsm2a.vercel.app).
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
+
+const title = 'TSM 2A Academic Hub';
+const description = 'Practice quizzes, class leaderboard, and study resources for TSM 2A.';
+
+// Runs before the page is painted, so dark-mode students never see a light flash.
+const themeScript = `try{var t=localStorage.getItem('tsm2a_theme');document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light')}catch(e){}`;
+
 export const metadata = {
-  title: 'TSM 2A Academic Hub',
-  description: 'Practice quizzes, class leaderboard, and study resources for TSM 2A.',
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    siteName: title,
+    type: 'website',
+    locale: 'en_PH',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: title }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+    images: ['/og-image.png'],
+  },
   applicationName: 'TSM 2A Hub',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'TSM 2A Hub', statusBarStyle: 'default' },
@@ -30,7 +57,10 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className={inter.className} style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <ThemeProvider>
           <Nav />

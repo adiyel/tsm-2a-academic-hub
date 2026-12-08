@@ -16,7 +16,8 @@ export default function MaterialsPanel() {
     try {
       const res = await fetch('/api/materials', { cache: 'no-store' });
       const data = await res.json();
-      setMaterials(data.materials || []);
+      // Reported materials first, so they get checked.
+      setMaterials([...(data.materials || [])].sort((a, b) => (b.reportCount || 0) - (a.reportCount || 0)));
     } catch {
       setMaterials([]);
       setMessage({ type: 'error', text: 'Could not load materials. Please refresh.' });
@@ -69,6 +70,17 @@ export default function MaterialsPanel() {
       await load();
     } catch {
       setMessage({ type: 'error', text: 'Could not update that material.' });
+    }
+  }
+
+  async function dismissReports(m) {
+    setMessage({ type: '', text: '' });
+    try {
+      const res = await fetch(`/api/materials/${m.id}/report`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('failed');
+      await load();
+    } catch {
+      setMessage({ type: 'error', text: 'Could not dismiss the reports.' });
     }
   }
 
@@ -152,6 +164,16 @@ export default function MaterialsPanel() {
                   {m.verified ? 'Verified' : 'Unverified'}
                 </span>
               </div>
+
+              {m.reportCount > 0 && (
+                <div className="error" style={{ margin: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span>
+                    ⚠ {m.reportCount} report{m.reportCount === 1 ? '' : 's'}
+                    {m.reportReasons?.length ? `: ${m.reportReasons.join(', ')}` : ''}
+                  </span>
+                  <button className="btn btn-ghost btn-sm" onClick={() => dismissReports(m)}>Dismiss reports</button>
+                </div>
+              )}
 
               <div className="note" style={{ marginBottom: 4 }}>{m.description || 'No description provided.'}</div>
 
