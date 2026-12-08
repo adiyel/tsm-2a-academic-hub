@@ -5,6 +5,7 @@ import QuizzesPanel from '@/components/admin/QuizzesPanel';
 import MaterialsPanel from '@/components/admin/MaterialsPanel';
 import StudentsPanel from '@/components/admin/StudentsPanel';
 import { formatPostedAt } from '@/lib/datetime';
+import AnnouncementBody from '@/components/AnnouncementBody';
 
 export default function AdminPage() {
   const [checking, setChecking] = useState(true);
@@ -225,8 +226,9 @@ function SubjectsPanel() {
 
 function AnnouncementsPanel() {
   const [items, setItems] = useState(null);
-  const [form, setForm] = useState({ title: '', body: '', pinned: false });
+  const [form, setForm] = useState({ title: '', body: '', pinned: false, notify: true });
   const [message, setMessage] = useState({ type: '', text: '' });
+  const [posting, setPosting] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch('/api/announcements', { cache: 'no-store' });
@@ -239,19 +241,32 @@ function AnnouncementsPanel() {
   async function add(e) {
     e.preventDefault();
     setMessage({ type: '', text: '' });
-    const res = await fetch('/api/announcements', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setMessage({ type: 'error', text: data.error || 'Could not post the announcement.' });
-      return;
+    setPosting(true);
+    try {
+      const res = await fetch('/api/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage({ type: 'error', text: data.error || 'Could not post the announcement.' });
+        return;
+      }
+      let text = 'Announcement posted.';
+      if (form.notify && data.push) {
+        text += data.push.enabled
+          ? ` Notified ${data.push.sent} device${data.push.sent === 1 ? '' : 's'}.`
+          : ' Push notifications are not set up yet, so nobody was notified.';
+      }
+      setForm({ title: '', body: '', pinned: false, notify: form.notify });
+      setMessage({ type: 'success', text });
+      load();
+    } catch {
+      setMessage({ type: 'error', text: 'Network error. Please try again.' });
+    } finally {
+      setPosting(false);
     }
-    setForm({ title: '', body: '', pinned: false });
-    setMessage({ type: 'success', text: 'Announcement posted.' });
-    load();
   }
 
   async function remove(id) {
@@ -272,13 +287,37 @@ function AnnouncementsPanel() {
           </div>
           <div className="field">
             <label>Message</label>
-            <textarea className="textarea" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} required />
+            <textarea className="textarea" style={{ minHeight: 140 }} value={form.body} maxLength={4000}
+                      onChange={(e) => setForm({ ...form, body: e.target.value })} required />
+            <p className="note" style={{ marginTop: 6 }}>
+              Leave a blank line between paragraphs. Start lines with “- ” for bullets or “1. ” for numbered steps.
+              Use **double asterisks** for bold. Links turn clickable automatically.
+            </p>
           </div>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, fontSize: '.88rem' }}>
+
+          {form.body.trim() && (
+            <div className="field">
+              <label>Preview (what students will see)</label>
+              <div style={{ border: '1px dashed var(--line)', borderRadius: 12, padding: '10px 14px' }}>
+                {form.title.trim() && (
+                  <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '1.05rem' }}>{form.pinned ? '📌 ' : ''}{form.title}</div>
+                )}
+                <AnnouncementBody text={form.body} />
+              </div>
+            </div>
+          )}
+
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, fontSize: '.88rem' }}>
             <input type="checkbox" checked={form.pinned} onChange={(e) => setForm({ ...form, pinned: e.target.checked })} />
             Pin to the top
           </label>
-          <button className="btn btn-primary" type="submit">Post announcement</button>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, fontSize: '.88rem' }}>
+            <input type="checkbox" checked={form.notify} onChange={(e) => setForm({ ...form, notify: e.target.checked })} />
+            Send a push notification to students who turned them on
+          </label>
+          <button className="btn btn-primary" type="submit" disabled={posting}>
+            {posting ? 'Posting…' : 'Post announcement'}
+          </button>
         </form>
       </section>
 
@@ -293,7 +332,7 @@ function AnnouncementsPanel() {
             <div className="review-item" key={a.id}>
               <div className="rq">{a.pinned ? '📌 ' : ''}{a.title}</div>
               <div className="ra">
-                {a.body}
+                <AnnouncementBody text={a.body} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '.8rem', color: 'var(--muted)' }}>
                   <span style={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--navy)' }}>
                     MAYOR
