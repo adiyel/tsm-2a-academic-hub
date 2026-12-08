@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { shuffle } from '@/lib/shuffle';
+import StudyNext from '@/components/StudyNext';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -337,6 +338,8 @@ export default function Quiz({ topic }) {
             );
           })}
         </div>
+
+        {missed.length > 0 && <StudyNext subjectName={questions?.[0]?.topic} />}
       </section>
     );
   }
