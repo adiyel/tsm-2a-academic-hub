@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth';
 import { listAnnouncements, createAnnouncement } from '@/lib/db';
-import { notifyAll } from '@/lib/push';
+import { notifyAnnouncement } from '@/lib/push';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,13 +27,7 @@ export async function POST(req) {
   // Optional push notification. A failure here never stops the announcement from being posted.
   let push = null;
   if (body.notify) {
-    try {
-      const preview = text.replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 110);
-      push = await notifyAll({ title: `📢 ${title}`, body: preview, url: '/', tag: `announcement-${created?.id ?? 'new'}` });
-    } catch (err) {
-      console.error('Announcement push failed:', err);
-      push = { enabled: true, sent: 0, failed: 1, removed: 0 };
-    }
+    push = await notifyAnnouncement({ id: created?.id, title, body: text, important: Boolean(body.important) });
   }
 
   return NextResponse.json({ announcement: created, push }, { status: 201 });
