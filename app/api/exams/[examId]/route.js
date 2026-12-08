@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth';
-import { getExam, replaceExam } from '@/lib/db';
+import { getExam, replaceExam, setExamPublished } from '@/lib/db';
 import { validateExamPayload } from '@/lib/validate';
 
 export const dynamic = 'force-dynamic';
@@ -42,5 +42,25 @@ export async function PUT(req, { params }) {
   } catch (err) {
     console.error('Could not save exam:', err);
     return NextResponse.json({ error: 'Could not save the exam. Please try again.' }, { status: 500 });
+  }
+}
+
+// Quick publish / unpublish from the quiz list.
+export async function PATCH(req, { params }) {
+  const g = await guard(params);
+  if (g.response) return g.response;
+
+  const body = await req.json().catch(() => null);
+  if (typeof body?.published !== 'boolean') {
+    return NextResponse.json({ error: 'Send { "published": true } or { "published": false }.' }, { status: 400 });
+  }
+
+  try {
+    const changed = await setExamPublished(g.examId, body.published);
+    if (!changed) return NextResponse.json({ error: 'Exam not found.' }, { status: 404 });
+    return NextResponse.json({ success: true, published: body.published });
+  } catch (err) {
+    console.error('Could not change publish state:', err);
+    return NextResponse.json({ error: 'Could not update the quiz.' }, { status: 500 });
   }
 }
