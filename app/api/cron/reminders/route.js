@@ -27,10 +27,10 @@ export async function GET(req) {
   const exams = await listExamsBetween(start, end);
   if (exams.length === 0) return NextResponse.json({ when, exams: 0, sent: 0 });
 
-  const lines = exams.map((e) => `${e.title} · ${formatTime(e.date)}`);
+  const single = exams.length === 1;
   const result = await notifyAll({
-    title: when === 'tomorrow' ? '📝 Exam tomorrow' : '📝 Exam today',
-    body: lines.join('\n'),
+    title: single ? `📝 ${exams[0].title} is ${when}` : `📝 ${exams.length} exams ${when}`,
+    body: single ? formatTime(exams[0].date) : exams.map((e) => `${e.title} · ${formatTime(e.date)}`).join('\n'),
     url: exams.length === 1 ? `/quiz/${exams[0].examId}` : '/quiz',
     tag: `exam-${when}`,
   });
