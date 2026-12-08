@@ -77,6 +77,9 @@ self.addEventListener('push', (event) => {
       badge: '/icons/icon-192.png',
       tag: data.tag || undefined,
       data: { url: data.url || '/' },
+      // Important announcements stay on screen on computers and vibrate on phones that allow it.
+      requireInteraction: Boolean(data.important),
+      vibrate: data.important ? [200, 100, 200, 100, 200] : undefined,
     })
   );
 });

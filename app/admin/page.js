@@ -226,7 +226,7 @@ function SubjectsPanel() {
 
 function AnnouncementsPanel() {
   const [items, setItems] = useState(null);
-  const [form, setForm] = useState({ title: '', body: '', pinned: false, notify: true });
+  const [form, setForm] = useState({ title: '', body: '', pinned: false, notify: true, important: false });
   const [message, setMessage] = useState({ type: '', text: '' });
   const [posting, setPosting] = useState(false);
 
@@ -259,7 +259,7 @@ function AnnouncementsPanel() {
           ? ` Notified ${data.push.sent} device${data.push.sent === 1 ? '' : 's'}.`
           : ' Push notifications are not set up yet, so nobody was notified.';
       }
-      setForm({ title: '', body: '', pinned: false, notify: form.notify });
+      setForm({ title: '', body: '', pinned: false, notify: form.notify, important: false });
       setMessage({ type: 'success', text });
       load();
     } catch {
@@ -283,7 +283,11 @@ function AnnouncementsPanel() {
         <form onSubmit={add}>
           <div className="field">
             <label>Title</label>
-            <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+            <input className="input" value={form.title} maxLength={120}
+                   onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+            <p className="note" style={{ marginTop: 6 }}>
+              Write it like a headline, for example “Exam moved to Friday, 9 AM”. It is the first line students see in the notification.
+            </p>
           </div>
           <div className="field">
             <label>Message</label>
@@ -315,6 +319,12 @@ function AnnouncementsPanel() {
             <input type="checkbox" checked={form.notify} onChange={(e) => setForm({ ...form, notify: e.target.checked })} />
             Send a push notification to students who turned them on
           </label>
+          {form.notify && (
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '0 0 12px 24px', fontSize: '.88rem' }}>
+              <input type="checkbox" checked={form.important} onChange={(e) => setForm({ ...form, important: e.target.checked })} />
+              🚨 Important: make the notification stand out (use it sparingly)
+            </label>
+          )}
           <button className="btn btn-primary" type="submit" disabled={posting}>
             {posting ? 'Posting…' : 'Post announcement'}
           </button>

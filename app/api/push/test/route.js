@@ -8,8 +8,8 @@ export async function POST(req) {
   if (!student) return NextResponse.json({ error: 'Log in first.' }, { status: 401 });
 
   const result = await notifyUser(student.userId, {
-    title: 'TSM 2A Academic Hub',
-    body: 'Notifications are working 🎉',
+    title: 'Notifications are on 🎉',
+    body: "You'll get announcements, new quizzes and exam reminders here.",
     url: '/',
     tag: 'test',
   });

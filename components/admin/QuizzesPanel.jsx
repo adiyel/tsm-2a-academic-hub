@@ -81,7 +81,15 @@ export default function QuizzesPanel() {
         setMessage({ type: 'error', text: data.error || 'Could not update that quiz.' });
         return;
       }
-      setMessage({ type: 'success', text: published ? 'Quiz published. Students can see it now.' : 'Quiz moved to drafts. Students can no longer see it.' });
+      const pushText = data.push
+        ? (data.push.enabled
+            ? ` Notified ${data.push.sent} device${data.push.sent === 1 ? '' : 's'}.`
+            : ' Push notifications are not set up yet, so nobody was notified.')
+        : '';
+      setMessage({
+        type: 'success',
+        text: published ? `Quiz published. Students can see it now.${pushText}` : 'Quiz moved to drafts. Students can no longer see it.',
+      });
       await load();
     } catch {
       setMessage({ type: 'error', text: 'Network error. Please try again.' });
@@ -156,7 +164,8 @@ export default function QuizzesPanel() {
         setMessage({ type: 'error', text: data.error || 'Import failed.' });
       } else {
         setJsonInput('');
-        setMessage({ type: 'success', text: 'Exam imported successfully!' });
+        const pushText = data.push?.enabled ? ` Notified ${data.push.sent} device${data.push.sent === 1 ? '' : 's'}.` : '';
+        setMessage({ type: 'success', text: `Exam imported successfully!${pushText}` });
         load();
       }
     } catch (err) {

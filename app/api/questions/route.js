@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth';
 import { getStudent } from '@/lib/student-auth';
 import { listQuestions, createExam } from '@/lib/db';
+import { notifyNewExam } from '@/lib/push';
 import { validateExamPayload } from '@/lib/validate';
 
 export const dynamic = 'force-dynamic';
@@ -75,7 +76,13 @@ export async function POST(req) {
 
   try {
     const examId = await createExam(result.value);
-    return NextResponse.json({ success: true, examId }, { status: 201 });
+
+    // Tell students right away, unless it is a draft or the admin turned notifications off.
+    let push = null;
+    if (result.value.published && body.notify !== false) {
+      push = await notifyNewExam({ ...result.value, examId, questionCount: result.value.questions.length });
+    }
+    return NextResponse.json({ success: true, examId, push }, { status: 201 });
   } catch (err) {
     console.error('Could not create exam:', err);
     return NextResponse.json(

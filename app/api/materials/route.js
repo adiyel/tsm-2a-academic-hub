@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth';
 import { getStudent } from '@/lib/student-auth';
-import { listMaterials, createMaterial, getUserById } from '@/lib/db';
+import { listMaterials, createMaterial, getUserById, listSubjects } from '@/lib/db';
+import { notifyNewMaterial } from '@/lib/push';
 import { validateMaterialPayload } from '@/lib/validate';
 
 export const dynamic = 'force-dynamic';
@@ -65,7 +66,16 @@ export async function POST(req) {
     };
 
     const created = await createMaterial(materialData);
-    return NextResponse.json({ material: created }, { status: 201 });
+
+    // Official reviewers go out to everyone. Student uploads don't, so nobody can spam the class;
+    // they are announced when the admin verifies them (see /api/materials/[id]).
+    let push = null;
+    if (admin && body.notify !== false) {
+      const subjects = await listSubjects().catch(() => []);
+      const subject = subjects.find((s) => s.id === created.subjectId);
+      push = await notifyNewMaterial(created, subject?.name);
+    }
+    return NextResponse.json({ material: created, push }, { status: 201 });
 
   } catch (error) {
     // Log the real error for the developer, but never send database details to the browser.
