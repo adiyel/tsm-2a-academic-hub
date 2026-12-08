@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-const EMPTY_FORM = { subjectId: '', term: 'Midterm', title: '', description: '', url: '' };
+const EMPTY_FORM = { subjectId: '', term: 'Midterm', title: '', description: '', url: '', notify: true };
+
+const pushNote = (push) =>
+  !push ? '' : push.enabled
+    ? ` Notified ${push.sent} device${push.sent === 1 ? '' : 's'}.`
+    : ' Push notifications are not set up yet, so nobody was notified.';
 
 export default function MaterialsPanel() {
   const [materials, setMaterials] = useState(null);
@@ -49,7 +54,7 @@ export default function MaterialsPanel() {
       }
       setForm(EMPTY_FORM);
       setShowForm(false);
-      setMessage({ type: 'success', text: 'Official material added.' });
+      setMessage({ type: 'success', text: `Official material added.${pushNote(data.push)}` });
       await load();
     } catch {
       setMessage({ type: 'error', text: 'Network error. Please try again.' });
@@ -67,6 +72,8 @@ export default function MaterialsPanel() {
         body: JSON.stringify({ verified }),
       });
       if (!res.ok) throw new Error('failed');
+      const data = await res.json().catch(() => ({}));
+      if (verified) setMessage({ type: 'success', text: `Marked as verified.${pushNote(data.push)}` });
       await load();
     } catch {
       setMessage({ type: 'error', text: 'Could not update that material.' });
@@ -143,6 +150,10 @@ export default function MaterialsPanel() {
               <input id="mat-url" className="input" type="url" required value={form.url}
                      onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://drive.google.com/..." />
             </div>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, fontSize: '.88rem' }}>
+              <input type="checkbox" checked={form.notify} onChange={(e) => setForm({ ...form, notify: e.target.checked })} />
+              Send a push notification to students
+            </label>
             <button className="btn btn-primary" type="submit" disabled={busy}>
               {busy ? 'Saving…' : 'Save Material'}
             </button>
