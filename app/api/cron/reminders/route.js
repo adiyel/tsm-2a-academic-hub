@@ -1,0 +1,39 @@
+import { NextResponse } from 'next/server';
+import { listExamsBetween } from '@/lib/db';
+import { notifyAll } from '@/lib/push';
+import { manilaDayKey, parseManilaInput, formatTime } from '@/lib/datetime';
+
+export const dynamic = 'force-dynamic';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Called by Vercel Cron (see vercel.json):
+//   ?when=tomorrow  -> every evening, for exams on the next day
+//   ?when=today     -> every morning, for exams on the same day
+// Vercel sends "Authorization: Bearer <CRON_SECRET>" automatically when CRON_SECRET is set.
+export async function GET(req) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+  }
+
+  const when = new URL(req.url).searchParams.get('when') === 'tomorrow' ? 'tomorrow' : 'today';
+
+  // Midnight at the start of today in Manila, then the target day is 24 hours later if "tomorrow".
+  const todayStart = parseManilaInput(manilaDayKey(new Date()));
+  const start = new Date(todayStart.getTime() + (when === 'tomorrow' ? DAY_MS : 0));
+  const end = new Date(start.getTime() + DAY_MS);
+
+  const exams = await listExamsBetween(start, end);
+  if (exams.length === 0) return NextResponse.json({ when, exams: 0, sent: 0 });
+
+  const lines = exams.map((e) => `${e.title} · ${formatTime(e.date)}`);
+  const result = await notifyAll({
+    title: when === 'tomorrow' ? '📝 Exam tomorrow' : '📝 Exam today',
+    body: lines.join('\n'),
+    url: exams.length === 1 ? `/quiz/${exams[0].examId}` : '/quiz',
+    tag: `exam-${when}`,
+  });
+
+  return NextResponse.json({ when, exams: exams.length, ...result });
+}
