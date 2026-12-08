@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { toManilaInputValue } from '@/lib/datetime';
+import { useEffect, useRef, useState } from 'react';
+import { toManilaInputValue, formatDateTime } from '@/lib/datetime';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const TYPES = ['Mock Quiz', 'Mock Examination'];
@@ -11,14 +11,22 @@ const newKey = () => `item-${++keyCounter}`;
 
 const blankItem = () => ({ key: newKey(), question: '', options: ['', '', '', ''], answerIndex: null, explanation: '' });
 
-function fromExam(exam) {
-  return (exam?.questions || []).map((q) => ({
+function fromQuestions(list) {
+  return (list || []).map((q) => ({
     key: newKey(),
     question: q.question || '',
     options: Array.isArray(q.options) && q.options.length === 4 ? [...q.options] : ['', '', '', ''],
     answerIndex: Number.isInteger(q.answerIndex) ? q.answerIndex : null,
     explanation: q.explanation || '',
   }));
+}
+
+// A comparable text version of everything the admin can change (item keys excluded).
+function snapshot(fields) {
+  return JSON.stringify({
+    ...fields,
+    items: fields.items.map(({ question, options, answerIndex, explanation }) => ({ question, options, answerIndex, explanation })),
+  });
 }
 
 // Returns { index, message } for the first problem, or null when the quiz is ready to save.
@@ -35,17 +43,109 @@ function findProblem(title, subject, items) {
   return null;
 }
 
+const draftKey = (examId) => `tsm2a-quiz-draft:${examId || 'new'}`;
+
+function readDraft(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+function writeDraft(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+}
+function removeDraft(key) {
+  try { localStorage.removeItem(key); } catch {}
+}
+
 export default function QuizEditor({ examId, initial, subjects = [], onSaved, onCancel }) {
   const [title, setTitle] = useState(initial?.title || '');
   const [subject, setSubject] = useState(initial?.subject || '');
   const [type, setType] = useState(initial?.type || 'Mock Quiz');
   const [date, setDate] = useState(toManilaInputValue(initial?.date));
-  const [items, setItems] = useState(() => (initial?.questions?.length ? fromExam(initial) : [blankItem()]));
+  const [published, setPublished] = useState(initial ? initial.published !== false : true);
+  const [items, setItems] = useState(() => (initial?.questions?.length ? fromQuestions(initial.questions) : [blankItem()]));
   const [error, setError] = useState('');
   const [badIndex, setBadIndex] = useState(-1);
   const [busy, setBusy] = useState(false);
 
+  const [pendingDraft, setPendingDraft] = useState(null); // an older unsaved draft found on this device
+  const [draftChecked, setDraftChecked] = useState(false); // true once we have looked for one
+  const [draftSavedAt, setDraftSavedAt] = useState(null);
+
   const isEditing = Boolean(examId);
+  const key = draftKey(examId);
+
+  const current = snapshot({ title, subject, type, date, published, items });
+  const baseline = useRef(null);
+  if (baseline.current === null) baseline.current = current; // what the form looked like when it opened
+  const dirty = current !== baseline.current;
+
+  // On open: look for a draft that was autosaved earlier (for example before a refresh).
+  useEffect(() => {
+    const draft = readDraft(key);
+    if (draft?.data && snapshot({ ...draft.data, items: draft.data.items || [] }) !== baseline.current) {
+      setPendingDraft(draft);
+    } else if (draft) {
+      removeDraft(key);
+    }
+    setDraftChecked(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Autosave on this device shortly after every change.
+  useEffect(() => {
+    // Wait until the old draft has been looked at, and leave it alone while the restore prompt is showing.
+    if (!draftChecked || pendingDraft) return undefined;
+    if (!dirty) {
+      removeDraft(key);
+      setDraftSavedAt(null);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      const savedAt = new Date().toISOString();
+      const ok = writeDraft(key, {
+        savedAt,
+        base: baseline.current,
+        data: {
+          title, subject, type, date, published,
+          items: items.map(({ question, options, answerIndex, explanation }) => ({ question, options, answerIndex, explanation })),
+        },
+      });
+      setDraftSavedAt(ok ? savedAt : null);
+    }, 700);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current, pendingDraft, draftChecked]);
+
+  // Warn before closing or refreshing the tab with unsaved changes.
+  useEffect(() => {
+    if (!dirty || busy) return undefined;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty, busy]);
+
+  function restoreDraft() {
+    const d = pendingDraft.data;
+    setTitle(d.title || '');
+    setSubject(d.subject || '');
+    setType(TYPES.includes(d.type) ? d.type : 'Mock Quiz');
+    setDate(d.date || '');
+    setPublished(d.published !== false);
+    setItems(d.items?.length ? fromQuestions(d.items) : [blankItem()]);
+    setPendingDraft(null);
+  }
+
+  function discardDraft() {
+    removeDraft(key);
+    setPendingDraft(null);
+  }
 
   const updateItem = (index, patch) =>
     setItems((list) => list.map((q, i) => (i === index ? { ...q, ...patch } : q)));
@@ -72,6 +172,13 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
 
   const removeItem = (index) => setItems((list) => (list.length > 1 ? list.filter((_, i) => i !== index) : list));
 
+  function cancel() {
+    if (dirty && !confirm('Leave the editor? Your unsaved changes stay on this device as a draft, so you can restore them next time.')) {
+      return;
+    }
+    onCancel();
+  }
+
   async function save(e) {
     e.preventDefault();
     setError('');
@@ -92,6 +199,7 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
         subject: subject.trim(),
         type,
         date: date || null, // typed in Philippine time; the server stores the exact moment
+        published,
         questions: items.map((q) => ({
           question: q.question.trim(),
           options: q.options.map((o) => o.trim()),
@@ -109,7 +217,11 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
         setError(data.error || 'Could not save the quiz.');
         return;
       }
-      onSaved(isEditing ? 'Quiz updated.' : 'Quiz created.');
+      // Saved: the local draft is no longer needed.
+      removeDraft(key);
+      baseline.current = current;
+      const what = isEditing ? 'Quiz updated.' : 'Quiz created.';
+      onSaved(published ? what : `${what} It is a draft, so students can't see it until you publish it.`);
     } catch {
       setError('Network error. Your changes are still here, so try saving again.');
     } finally {
@@ -119,6 +231,21 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
 
   return (
     <form onSubmit={save}>
+      {pendingDraft && (
+        <section className="card" style={{ borderLeft: '4px solid var(--gold)' }}>
+          <strong style={{ color: 'var(--navy)' }}>You have an unsaved draft from {formatDateTime(pendingDraft.savedAt)}.</strong>
+          <p className="note" style={{ margin: '6px 0 12px' }}>
+            {pendingDraft.data?.items?.length || 0} item{(pendingDraft.data?.items?.length || 0) === 1 ? '' : 's'}
+            {pendingDraft.data?.title ? ` · “${pendingDraft.data.title}”` : ''}
+            {isEditing && pendingDraft.base !== baseline.current ? ' · This quiz was changed after the draft was saved.' : ''}
+          </p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={restoreDraft}>Restore draft</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={discardDraft}>Discard draft</button>
+          </div>
+        </section>
+      )}
+
       <section className="card">
         <h2 style={{ margin: '0 0 14px', fontSize: '1.05rem', color: 'var(--navy)' }}>
           {isEditing ? 'Edit quiz' : 'New quiz'}
@@ -138,6 +265,9 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
             <datalist id="qz-subjects">
               {subjects.map((s) => <option key={s} value={s} />)}
             </datalist>
+            <p className="note" style={{ marginTop: 6 }}>
+              Pick a subject from the list so students see its reviewers after the quiz.
+            </p>
           </div>
           <div className="field">
             <label htmlFor="qz-type">Type</label>
@@ -147,13 +277,26 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
           </div>
         </div>
 
-        <div className="field" style={{ marginBottom: 0 }}>
-          <label htmlFor="qz-date">Date and time (Philippine time, optional)</label>
-          <input id="qz-date" type="datetime-local" className="input" value={date}
-                 onChange={(e) => setDate(e.target.value)} />
-          <p className="note" style={{ marginTop: 6 }}>
-            Leave empty for practice sets. A date puts the quiz on the home page countdown.
-          </p>
+        <div className="row2">
+          <div className="field" style={{ marginBottom: 0 }}>
+            <label htmlFor="qz-date">Date and time (Philippine time, optional)</label>
+            <input id="qz-date" type="datetime-local" className="input" value={date}
+                   onChange={(e) => setDate(e.target.value)} />
+            <p className="note" style={{ marginTop: 6 }}>
+              Leave empty for practice sets. A date puts the quiz on the home page countdown.
+            </p>
+          </div>
+          <div className="field" style={{ marginBottom: 0 }}>
+            <label htmlFor="qz-published">Visibility</label>
+            <select id="qz-published" className="input" value={published ? 'published' : 'draft'}
+                    onChange={(e) => setPublished(e.target.value === 'published')}>
+              <option value="published">Published: students can take it</option>
+              <option value="draft">Draft: hidden from students</option>
+            </select>
+            <p className="note" style={{ marginTop: 6 }}>
+              Use Draft while you prepare a quiz, then publish it from the quiz list.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -207,8 +350,13 @@ export default function QuizEditor({ examId, initial, subjects = [], onSaved, on
             + Add item
           </button>
           <span className="note">{items.length} item{items.length === 1 ? '' : 's'}</span>
+          {dirty && (
+            <span className="note" aria-live="polite">
+              {draftSavedAt ? `Draft saved on this device at ${formatDateTime(draftSavedAt).split(', ').pop()}` : 'Unsaved changes'}
+            </span>
+          )}
           <span style={{ flex: 1 }} />
-          <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>Cancel</button>
+          <button type="button" className="btn btn-ghost" onClick={cancel} disabled={busy}>Cancel</button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? 'Saving…' : isEditing ? 'Save changes' : 'Create quiz'}
           </button>
