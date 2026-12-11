@@ -140,6 +140,11 @@ export default function ProfilePage() {
 
       {/* NOTIFICATIONS */}
       <PushToggle />
+      <p className="note" style={{ margin: '-6px 0 18px' }}>
+        <a href="/help" style={{ color: 'var(--blue)', fontWeight: 700 }}>Help &amp; FAQ</a>
+        {' · '}
+        <a href="/welcome" style={{ color: 'var(--blue)', fontWeight: 700 }}>Run the setup guide again</a>
+      </p>
 
       {/* PASSWORD CHANGE */}
       <section className="card" style={{ marginBottom: 18 }}>

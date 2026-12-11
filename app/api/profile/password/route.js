@@ -19,7 +19,7 @@ export async function PATCH(req) {
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   try {
-    const { rows } = await sql`SELECT password_hash FROM users WHERE id = ${student.userId}`;
+    const { rows } = await sql`SELECT * FROM users WHERE id = ${student.userId}`;
     const user = rows[0];
     if (!user) return NextResponse.json({ error: 'Account not found.' }, { status: 404 });
 
@@ -30,7 +30,8 @@ export async function PATCH(req) {
     await setPassword(student.userId, hash, { mustChange: false });
 
     // Reissue the session without the "must change password" flag.
-    const res = NextResponse.json({ success: true });
+    const welcomeDone = user.welcome_done_at === undefined ? true : user.welcome_done_at !== null;
+    const res = NextResponse.json({ success: true, welcomeDone });
     await setStudentSession(res, { userId: student.userId, email: student.email, mustChange: false });
     return res;
   } catch (err) {

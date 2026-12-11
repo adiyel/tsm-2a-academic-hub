@@ -1,0 +1,199 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import Countdown from '@/components/Countdown';
+import { formatDateTime } from '@/lib/datetime';
+
+function ResultBars({ poll }) {
+  const top = Math.max(...poll.options.map((o) => o.votes ?? 0));
+  return (
+    <div>
+      {poll.options.map((o) => (
+        <div key={o.id} className={`result-bar${o.votes === top && top > 0 ? ' leader' : ''}`}>
+          <div className="fill" style={{ width: `${o.percent}%` }} />
+          <div className="row">
+            <span>
+              {o.label}
+              {o.id === poll.myOptionId && <span className="tag on" style={{ marginLeft: 8 }}>Your vote</span>}
+            </span>
+            <strong>{o.percent}% <span className="note">({o.votes})</span></strong>
+          </div>
+        </div>
+      ))}
+      <p className="note">{poll.totalVotes} vote{poll.totalVotes === 1 ? '' : 's'} in total</p>
+    </div>
+  );
+}
+
+function PollCard({ poll, onChanged }) {
+  const [choice, setChoice] = useState(poll.myOptionId);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState({ type: '', text: '' });
+
+  // After a vote, change or undo, the list reloads: keep the card (and its message) and follow the saved vote.
+  useEffect(() => { setChoice(poll.myOptionId); }, [poll.myOptionId]);
+
+  const open = poll.phase === 'open';
+  const voted = poll.myOptionId !== null;
+  const myLabel = poll.options.find((o) => o.id === poll.myOptionId)?.label;
+
+  async function call(method, body, successText) {
+    setBusy(true);
+    setMsg({ type: '', text: '' });
+    try {
+      const res = await fetch(`/api/polls/${poll.id}/vote`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMsg({ type: 'error', text: data.error || 'Something went wrong.' });
+        await onChanged(); // the poll may have closed or changed
+        return;
+      }
+      await onChanged();
+      setMsg({ type: 'success', text: successText });
+    } catch {
+      setMsg({ type: 'error', text: 'Network error. Please try again.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const warnLast = () =>
+    poll.changesLeft === 1
+      ? confirm('This uses your last change. After this, your vote is final. Continue?')
+      : true;
+
+  const submit = () => call('POST', { optionId: choice }, 'Your vote was saved.');
+  const change = () => warnLast() && call('POST', { optionId: choice }, 'Your vote was changed.');
+  const undo = () => warnLast() && call('DELETE', null, 'Your vote was removed. You can vote again.');
+
+  return (
+    <section className="card" style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--navy)' }}>{poll.question}</h2>
+        <span className={`badge-status ${poll.phase}`}>{open ? 'Open' : 'Closed'}</span>
+      </div>
+      {poll.description && <p className="note" style={{ margin: '6px 0 0' }}>{poll.description}</p>}
+      {open && poll.closesAt && (
+        <p className="note" style={{ margin: '6px 0 0' }}>
+          Closes {formatDateTime(poll.closesAt)} · <Countdown to={poll.closesAt} onDone={onChanged} />
+        </p>
+      )}
+
+      <div style={{ marginTop: 14 }}>
+        {msg.text && <div className={msg.type === 'error' ? 'error' : 'success'} role="status">{msg.text}</div>}
+
+        {open && (
+          <>
+            <div role="radiogroup" aria-label={poll.question}>
+              {poll.options.map((o) => (
+                <label key={o.id} className={`option-row${choice === o.id ? ' selected' : ''}${poll.myOptionId === o.id ? ' mine' : ''}`}>
+                  <input type="radio" name={`poll-${poll.id}`} checked={choice === o.id} onChange={() => setChoice(o.id)} />
+                  <span style={{ flex: 1 }}>{o.label}</span>
+                  {poll.myOptionId === o.id && <span className="tag on">Your vote</span>}
+                </label>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+              {!voted ? (
+                <button className="btn btn-primary" onClick={submit} disabled={busy || choice === null}>
+                  {busy ? 'Saving…' : 'Submit vote'}
+                </button>
+              ) : (
+                <>
+                  <button className="btn btn-primary" onClick={change}
+                          disabled={busy || choice === poll.myOptionId || poll.changesLeft === 0}>
+                    Change vote
+                  </button>
+                  <button className="btn btn-ghost" onClick={undo} disabled={busy || poll.changesLeft === 0}>Undo vote</button>
+                </>
+              )}
+            </div>
+
+            <p className="note" style={{ marginTop: 10 }}>
+              {!voted
+                ? poll.maxChanges > 0
+                  ? `You can change or undo your vote up to ${poll.maxChanges} time${poll.maxChanges === 1 ? '' : 's'} while the poll is open.`
+                  : 'Your vote cannot be changed once you submit it.'
+                : poll.changesLeft > 0
+                  ? `You voted for “${myLabel}”. You can change or undo it ${poll.changesLeft} more time${poll.changesLeft === 1 ? '' : 's'}.`
+                  : `You voted for “${myLabel}”. Your vote is now final.`}
+            </p>
+            {voted && !poll.showResults && (
+              <p className="note">Results will be shown when the poll closes.</p>
+            )}
+            {!voted && poll.resultsMode === 'after_close' && (
+              <p className="note">Results will be shown when the poll closes.</p>
+            )}
+            {poll.showResults && <div style={{ marginTop: 14 }}><h3 style={{ margin: '0 0 8px', fontSize: '.95rem' }}>Results so far</h3><ResultBars poll={poll} /></div>}
+          </>
+        )}
+
+        {!open && (
+          <>
+            <ResultBars poll={poll} />
+            <p className="note">This poll is closed. Votes are final.</p>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default function PollsPage() {
+  const [state, setState] = useState({ loading: true, polls: [], needLogin: false, error: '' });
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch('/api/polls', { cache: 'no-store' });
+      if (res.status === 401) return setState({ loading: false, polls: [], needLogin: true, error: '' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setState((s) => ({ ...s, loading: false, error: data.error || 'Could not load the polls.' }));
+      setState({ loading: false, polls: data.polls || [], needLogin: false, error: '' });
+    } catch {
+      setState((s) => ({ ...s, loading: false, error: 'Network error. Check your connection and try again.' }));
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const open = state.polls.filter((p) => p.phase === 'open');
+  const closed = state.polls.filter((p) => p.phase === 'closed');
+
+  return (
+    <div style={{ maxWidth: 720, margin: '24px auto' }}>
+      <header style={{ marginBottom: 18 }}>
+        <h1 style={{ margin: '0 0 6px', color: 'var(--navy)' }}>📊 Class Polls</h1>
+        <p className="note">Help the class decide. You get one vote per poll, and your choice is private.</p>
+      </header>
+
+      {state.loading && <p className="note">Loading…</p>}
+      {state.error && <div className="error" role="alert">{state.error}</div>}
+
+      {state.needLogin && (
+        <section className="card" style={{ textAlign: 'center' }}>
+          <p className="note" style={{ marginBottom: 12 }}>Log in to see and vote in the class polls.</p>
+          <Link href="/login" className="btn btn-primary">Log in</Link>
+        </section>
+      )}
+
+      {!state.loading && !state.needLogin && !state.error && state.polls.length === 0 && (
+        <section className="card" style={{ textAlign: 'center' }}>
+          <p style={{ fontSize: '2rem', margin: '0 0 8px' }} aria-hidden="true">🗳️</p>
+          <p className="note">No polls right now. When your class admin publishes one, you'll get a notification and it will show up here.</p>
+        </section>
+      )}
+
+      {open.length > 0 && <h2 style={{ fontSize: '1rem', color: 'var(--navy)', margin: '0 0 10px' }}>Open now</h2>}
+      {open.map((p) => <PollCard key={p.id} poll={p} onChanged={load} />)}
+
+      {closed.length > 0 && <h2 style={{ fontSize: '1rem', color: 'var(--navy)', margin: '20px 0 10px' }}>Closed polls</h2>}
+      {closed.map((p) => <PollCard key={p.id} poll={p} onChanged={load} />)}
+    </div>
+  );
+}

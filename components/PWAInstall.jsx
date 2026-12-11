@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 const DISMISS_KEY = 'tsm2a-install-dismissed';
 const DISMISS_DAYS = 14;
@@ -32,6 +33,7 @@ export default function PWAInstall() {
   const [hidden, setHidden] = useState(true);
   const [waitingWorker, setWaitingWorker] = useState(null);
   const updateRequested = useRef(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     let cleanupRegistration = () => {};
@@ -78,28 +80,32 @@ export default function PWAInstall() {
       cleanupRegistration = () => { innerCleanup(); previousCleanup(); };
     }
 
-    let removeInstallListeners = () => {};
-    if (!isStandalone() && !recentlyDismissed()) {
-      const onBeforeInstall = (e) => {
-        e.preventDefault(); // keep the event so we can show our own button
+    // Always listen, so the Welcome guide can offer an Install button even after the banner was dismissed.
+    const bannerAllowed = !isStandalone() && !recentlyDismissed();
+    const onBeforeInstall = (e) => {
+      e.preventDefault(); // keep the event so we can show our own button
+      window.__tsm2aInstallPrompt = e;
+      window.dispatchEvent(new Event('tsm2a-install-ready'));
+      if (bannerAllowed) {
         setInstallEvent(e);
         setHidden(false);
-      };
-      const onInstalled = () => {
-        setInstallEvent(null);
-        setHidden(true);
-      };
-      window.addEventListener('beforeinstallprompt', onBeforeInstall);
-      window.addEventListener('appinstalled', onInstalled);
-      removeInstallListeners = () => {
-        window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-        window.removeEventListener('appinstalled', onInstalled);
-      };
-
-      if (isIOS()) {
-        setShowIOSHint(true);
-        setHidden(false);
       }
+    };
+    const onInstalled = () => {
+      window.__tsm2aInstallPrompt = null;
+      setInstallEvent(null);
+      setHidden(true);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    const removeInstallListeners = () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+
+    if (bannerAllowed && isIOS()) {
+      setShowIOSHint(true);
+      setHidden(false);
     }
 
     return () => {
@@ -148,7 +154,8 @@ export default function PWAInstall() {
     );
   }
 
-  if (hidden || (!installEvent && !showIOSHint)) return null;
+  // The Welcome guide has its own install step, so skip the banner there.
+  if (hidden || pathname === '/welcome' || (!installEvent && !showIOSHint)) return null;
 
   return (
     <div className="install-banner" role="dialog" aria-label="Install the app">
