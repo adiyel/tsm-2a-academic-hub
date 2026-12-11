@@ -5,6 +5,7 @@ import { listAnnouncements, listScores, listQuestions, listQuizzes, getLastSeen,
 import { formatLongDate, formatPostedAt, manilaDayKey, daysUntil } from '@/lib/datetime';
 import SinceLastVisit from '@/components/SinceLastVisit';
 import AnnouncementBody from '@/components/AnnouncementBody';
+import SocialSection from '@/components/SocialSection';
 
 export const dynamic = 'force-dynamic';
 
@@ -181,6 +182,16 @@ export default async function HomePage() {
           <h3>Study Resources</h3>
           <p>Reviewers and materials shared by the class.</p>
         </Link>
+        <Link href="/polls" className="tile">
+          <div className="icon">📊</div>
+          <h3>Class Polls</h3>
+          <p>Have your say when the class needs to decide something.</p>
+        </Link>
+        <Link href="/officers" className="tile">
+          <div className="icon">🏛️</div>
+          <h3>Officers &amp; Elections</h3>
+          <p>Meet your class officers and vote in the semester elections.</p>
+        </Link>
         {admin && (
           <Link href="/admin" className="tile">
             <div className="icon">🔐</div>
@@ -260,6 +271,11 @@ export default async function HomePage() {
           <Link href="/leaderboard" className="btn btn-ghost btn-sm">View full leaderboard →</Link>
         </div>
       </section>
+
+      {/* OFFICIAL PAGES: Facebook, Instagram and Discord (hidden until the admin fills them in) */}
+      <div style={{ marginTop: 18 }}>
+        <SocialSection />
+      </div>
     </>
   );
 }

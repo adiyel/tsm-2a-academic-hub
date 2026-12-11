@@ -31,7 +31,7 @@ export default function LoginPage() {
       }
 
       // Students on a temporary or default password must choose their own first.
-      router.push(data.mustChangePassword ? '/change-password' : '/quiz');
+      router.push(data.mustChangePassword ? '/change-password' : data.welcomeDone === false ? '/welcome' : '/quiz');
       router.refresh();
     } catch {
       setError('Network error. Check your connection and try again.');
@@ -88,6 +88,9 @@ export default function LoginPage() {
         >
           Fill out the registration form here.
         </a>
+        <div style={{ marginTop: 10 }}>
+          Need help? <Link href="/help">Read the Help page</Link>
+        </div>
       </div>
     </div>
   );

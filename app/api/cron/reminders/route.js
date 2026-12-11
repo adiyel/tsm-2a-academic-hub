@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { listExamsBetween } from '@/lib/db';
 import { notifyAll } from '@/lib/push';
+import { dispatchDueElectionNotifications } from '@/lib/election-notify';
 import { manilaDayKey, parseManilaInput, formatTime } from '@/lib/datetime';
 
 export const dynamic = 'force-dynamic';
@@ -24,8 +25,14 @@ export async function GET(req) {
   const start = new Date(todayStart.getTime() + (when === 'tomorrow' ? DAY_MS : 0));
   const end = new Date(start.getTime() + DAY_MS);
 
+  // Election notices that are due ("voting opens soon", "voting is open") ride along with this job.
+  const elections = await dispatchDueElectionNotifications().catch((err) => {
+    console.error('Election notices failed:', err.message);
+    return { sent: 0 };
+  });
+
   const exams = await listExamsBetween(start, end);
-  if (exams.length === 0) return NextResponse.json({ when, exams: 0, sent: 0 });
+  if (exams.length === 0) return NextResponse.json({ when, exams: 0, sent: 0, elections: elections.sent });
 
   const single = exams.length === 1;
   const result = await notifyAll({
@@ -33,6 +40,7 @@ export async function GET(req) {
     body: single ? formatTime(exams[0].date) : exams.map((e) => `${e.title} · ${formatTime(e.date)}`).join('\n'),
     url: exams.length === 1 ? `/quiz/${exams[0].examId}` : '/quiz',
     tag: `exam-${when}`,
+    category: 'reminders',
   });
 
   return NextResponse.json({ when, exams: exams.length, ...result });

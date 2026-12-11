@@ -2,6 +2,7 @@ import './globals.css';
 import { Inter } from 'next/font/google';
 import Nav from '@/components/Nav';
 import PWAInstall from '@/components/PWAInstall';
+import Link from 'next/link';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
@@ -73,6 +74,9 @@ export default function RootLayout({ children }) {
             </div>
             <div style={{ textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 700 }}>
               Made by TSM 2A MAYOR
+            </div>
+            <div style={{ marginTop: 10 }}>
+              <Link href="/help" style={{ color: 'var(--blue)', fontWeight: 700 }}>Help &amp; FAQ</Link>
             </div>
           </footer>
           <PWAInstall />

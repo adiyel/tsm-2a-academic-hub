@@ -18,11 +18,19 @@ function isStandalone() {
 }
 
 // "Notifications" card on the Profile page: exam reminders and new announcements.
-export default function PushToggle() {
+// embedded: no card or heading (the Welcome guide supplies its own). onStatus: reports loading/off/on/etc.
+export default function PushToggle({ embedded = false, onStatus }) {
   // loading | unsupported | needs-install | unavailable | denied | off | on
   const [status, setStatus] = useState('loading');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ type: '', text: '' });
+  const [categories, setCategories] = useState(null); // what the student wants to be notified about
+  const [savingKey, setSavingKey] = useState('');
+
+  useEffect(() => {
+    if (onStatus) onStatus(status);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
 
   useEffect(() => {
     let alive = true;
@@ -55,6 +63,37 @@ export default function PushToggle() {
 
     return () => { alive = false; };
   }, []);
+
+  // Load the student's category choices once notifications are on.
+  useEffect(() => {
+    if (status !== 'on' || categories) return;
+    fetch('/api/push/preferences', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setCategories(d.categories || null))
+      .catch(() => {});
+  }, [status, categories]);
+
+  async function toggleCategory(key, enabled) {
+    setSavingKey(key);
+    setMsg({ type: '', text: '' });
+    const previous = categories;
+    setCategories((list) => list.map((c) => (c.key === key ? { ...c, enabled } : c))); // show it right away
+    try {
+      const res = await fetch('/api/push/preferences', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefs: { [key]: enabled } }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not save your choice.');
+      setCategories(data.categories);
+    } catch (err) {
+      setCategories(previous);
+      setMsg({ type: 'error', text: err.message });
+    } finally {
+      setSavingKey('');
+    }
+  }
 
   async function enable() {
     setBusy(true);
@@ -146,12 +185,18 @@ export default function PushToggle() {
     denied: 'Notifications are blocked for this site. Allow them in your browser or phone settings, then reload this page.',
   };
 
+  const Wrapper = embedded ? 'div' : 'section';
+
   return (
-    <section className="card" style={{ marginBottom: 18 }}>
-      <h3 style={{ margin: '0 0 6px', color: 'var(--navy)' }}>Notifications</h3>
-      <p className="note" style={{ marginBottom: 14 }}>
-        Get a reminder the evening before and the morning of an exam, plus new announcements.
-      </p>
+    <Wrapper className={embedded ? undefined : 'card'} style={embedded ? undefined : { marginBottom: 18 }}>
+      {!embedded && (
+        <>
+          <h3 style={{ margin: '0 0 6px', color: 'var(--navy)' }}>Notifications</h3>
+          <p className="note" style={{ marginBottom: 14 }}>
+            Get a reminder the evening before and the morning of an exam, plus new announcements and new quizzes.
+          </p>
+        </>
+      )}
 
       {msg.text && <div className={msg.type === 'error' ? 'error' : 'success'} role="status">{msg.text}</div>}
 
@@ -173,6 +218,30 @@ export default function PushToggle() {
           )}
         </div>
       )}
-    </section>
+
+      {status === 'on' && categories && (
+        <fieldset style={{ border: 0, padding: 0, margin: '16px 0 0' }}>
+          <legend style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: 8 }}>What do you want to hear about?</legend>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {categories.map((c) => (
+              <label key={c.key} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={c.enabled}
+                  disabled={savingKey === c.key}
+                  onChange={(e) => toggleCategory(c.key, e.target.checked)}
+                  style={{ width: 18, height: 18, marginTop: 2 }}
+                />
+                <span>
+                  <strong style={{ fontSize: '.92rem' }}>{c.label}</strong>
+                  <span className="note" style={{ display: 'block' }}>{c.description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="note" style={{ marginTop: 10 }}>These choices apply to all your devices.</p>
+        </fieldset>
+      )}
+    </Wrapper>
   );
 }

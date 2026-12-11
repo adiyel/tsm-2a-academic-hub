@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { sql } from '@/lib/db';
+import { sql, recordLogin } from '@/lib/db';
 import { setStudentSession } from '@/lib/student-auth';
 import { clientIp, checkLimits, recordFailures, clearFailures, waitMessage } from '@/lib/ratelimit';
 
@@ -50,7 +50,12 @@ export async function POST(req) {
   await clearFailures([emailKey]);
 
   const mustChange = user.must_change_password === true;
-  const res = NextResponse.json({ success: true, mustChangePassword: mustChange });
+  // If the column doesn't exist yet (migration not run), skip the guide instead of showing it forever.
+  const welcomeDone = user.welcome_done_at === undefined ? true : user.welcome_done_at !== null;
+
+  await recordLogin(user.id).catch((err) => console.error('Could not record login:', err.message));
+
+  const res = NextResponse.json({ success: true, mustChangePassword: mustChange, welcomeDone });
   await setStudentSession(res, { userId: user.id, email: user.email, mustChange });
   return res;
 }

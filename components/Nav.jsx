@@ -8,6 +8,8 @@ const PUBLIC_LINKS = [
   { href: '/', label: 'Hub' },
   { href: '/quiz', label: 'Assessments' },
   { href: '/resources', label: 'Resources' },
+  { href: '/polls', label: 'Polls' },
+  { href: '/officers', label: 'Officers' },
   { href: '/leaderboard', label: 'Leaderboard' },
 ];
 
@@ -43,6 +45,24 @@ export default function Nav() {
       alive = false;
     };
   }, [pathname, router]);
+
+  // While a student has the site open, quietly tell the server they are active (Admin → Activity).
+  // The server only writes about once every 90 seconds, however often this runs.
+  useEffect(() => {
+    if (!session.loggedIn) return undefined;
+    const ping = () => {
+      if (document.visibilityState === 'visible') {
+        fetch('/api/presence', { method: 'POST', keepalive: true }).catch(() => {});
+      }
+    };
+    ping();
+    const timer = setInterval(ping, 120000);
+    document.addEventListener('visibilitychange', ping);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', ping);
+    };
+  }, [session.loggedIn]);
 
   return (
     <nav className="nav">

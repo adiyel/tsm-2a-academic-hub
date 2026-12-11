@@ -52,7 +52,8 @@ export default function ChangePasswordPage() {
         setBusy(false);
         return;
       }
-      router.replace('/quiz');
+      // New students go through the short setup guide next.
+      router.replace(data.welcomeDone === false ? '/welcome' : '/quiz');
       router.refresh();
     } catch {
       setError('Network error. Check your connection and try again.');
