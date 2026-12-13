@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getSetting, setSetting } from '@/lib/db';
+import { getSetting } from '@/lib/db';
 import {
-  publicSocial, fetchInstagramPosts, fetchDiscordWidget, refreshInstagramToken, needsTokenRefresh,
+  publicSocial, fetchInstagramPosts, fetchDiscordWidget,
 } from '@/lib/social';
 
 export const dynamic = 'force-dynamic';
@@ -24,16 +24,7 @@ export async function GET() {
 
   if (settings.instagramToken) {
     try {
-      let token = settings.instagramToken;
-      if (needsTokenRefresh(settings.instagramTokenRefreshedAt)) {
-        try {
-          token = await refreshInstagramToken(token);
-          await setSetting('social', { ...settings, instagramToken: token, instagramTokenRefreshedAt: new Date().toISOString() });
-        } catch (err) {
-          console.error('Instagram token refresh failed:', err.message); // keep using the current token
-        }
-      }
-      payload.instagramPosts = await fetchInstagramPosts(token);
+      payload.instagramPosts = await fetchInstagramPosts(settings.instagramToken);
     } catch (err) {
       console.error('Instagram posts failed:', err.message);
     }
