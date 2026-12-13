@@ -71,10 +71,11 @@ const SECTIONS = [
 
 export default function HelpPage() {
   return (
-    <div style={{ maxWidth: 720, margin: '24px auto' }}>
-      <header style={{ marginBottom: 18 }}>
-        <h1 style={{ margin: '0 0 6px', color: 'var(--navy)' }}>Help &amp; FAQ</h1>
-        <p className="note">Quick answers for using the TSM 2A Academic Hub.</p>
+    <>
+      <header className="hero" style={{ marginBottom: 18 }}>
+        <div className="eyebrow">TSM 2A · Support</div>
+        <h1>Help &amp; FAQ</h1>
+        <p>Quick answers for using the TSM 2A Academic Hub.</p>
       </header>
 
       {SECTIONS.map((section) => (
@@ -96,6 +97,6 @@ export default function HelpPage() {
           <Link href="/" className="btn btn-primary">Back to home</Link>
         </div>
       </section>
-    </div>
+    </>
   );
 }

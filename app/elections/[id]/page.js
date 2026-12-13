@@ -159,30 +159,22 @@ export default function ElectionPage() {
   const votedAll = positions.length > 0 && positions.every((p) => p.myVoteCandidateId);
 
   return (
-    <div style={{ maxWidth: 720, margin: '24px auto' }}>
+    <>
       <p style={{ margin: '0 0 10px' }}><Link href="/officers" style={{ color: 'var(--blue)', fontWeight: 700 }}>← Class officers &amp; elections</Link></p>
 
-      <header className="card" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: '1.4rem', color: 'var(--navy)' }}>{election.title}</h1>
-            <p className="note" style={{ margin: '4px 0 0' }}>{election.termLabel}</p>
-          </div>
-          <span className={`badge-status ${status.toLowerCase()}`}>{status}</span>
+      <header className="hero" style={{ marginBottom: 18 }}>
+        <div className="eyebrow">{election.termLabel}</div>
+        <h1>{election.title}</h1>
+        <p>Voting: {formatDateTime(election.startsAt)} to {formatDateTime(election.endsAt)}</p>
+        <div className="hero-meta">
+          <span className={`hero-pill ${status.toLowerCase()}`}>{status}</span>
+          {status === 'Upcoming' && (
+            <span className="hero-count">Voting starts in <Countdown to={election.startsAt} onDone={load} /></span>
+          )}
+          {status === 'Ongoing' && (
+            <span className="hero-count">Voting closes in <Countdown to={election.endsAt} onDone={load} /></span>
+          )}
         </div>
-        <p className="note" style={{ margin: '10px 0 0' }}>
-          Voting: {formatDateTime(election.startsAt)} to {formatDateTime(election.endsAt)}
-        </p>
-        {status === 'Upcoming' && (
-          <p style={{ margin: '10px 0 0', fontWeight: 800, fontSize: '1.1rem', color: 'var(--navy)' }}>
-            Voting starts in <Countdown to={election.startsAt} onDone={load} />
-          </p>
-        )}
-        {status === 'Ongoing' && (
-          <p style={{ margin: '10px 0 0', fontWeight: 800, color: 'var(--navy)' }}>
-            Voting closes in <Countdown to={election.endsAt} onDone={load} />
-          </p>
-        )}
       </header>
 
       {status === 'Upcoming' && (
@@ -224,6 +216,6 @@ export default function ElectionPage() {
           {positions.map((p) => <Results key={p.id} position={p} finalized={finalized} />)}
         </>
       )}
-    </div>
+    </>
   );
 }

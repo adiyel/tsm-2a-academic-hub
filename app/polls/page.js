@@ -166,10 +166,11 @@ export default function PollsPage() {
   const closed = state.polls.filter((p) => p.phase === 'closed');
 
   return (
-    <div style={{ maxWidth: 720, margin: '24px auto' }}>
-      <header style={{ marginBottom: 18 }}>
-        <h1 style={{ margin: '0 0 6px', color: 'var(--navy)' }}>📊 Class Polls</h1>
-        <p className="note">Help the class decide. You get one vote per poll, and your choice is private.</p>
+    <>
+      <header className="hero" style={{ marginBottom: 18 }}>
+        <div className="eyebrow">TSM 2A · Class Decisions</div>
+        <h1>Class Polls</h1>
+        <p>Help the class decide. You get one vote per poll, and your choice is private.</p>
       </header>
 
       {state.loading && <p className="note">Loading…</p>}
@@ -194,6 +195,6 @@ export default function PollsPage() {
 
       {closed.length > 0 && <h2 style={{ fontSize: '1rem', color: 'var(--navy)', margin: '20px 0 10px' }}>Closed polls</h2>}
       {closed.map((p) => <PollCard key={p.id} poll={p} onChanged={load} />)}
-    </div>
+    </>
   );
 }
