@@ -60,10 +60,11 @@ export default function OfficersPage() {
   const term = officers?.current?.[0]?.termLabel;
 
   return (
-    <div style={{ maxWidth: 860, margin: '24px auto' }}>
-      <header style={{ marginBottom: 18 }}>
-        <h1 style={{ margin: '0 0 6px', color: 'var(--navy)' }}>🏛️ Class Officers &amp; Elections</h1>
-        <p className="note">Meet your class officers and take part in the semester elections.</p>
+    <>
+      <header className="hero" style={{ marginBottom: 18 }}>
+        <div className="eyebrow">TSM 2A · Student Leadership</div>
+        <h1>Class Officers &amp; Elections</h1>
+        <p>Meet your class officers and take part in the semester elections.</p>
       </header>
       {error && <div className="error" role="alert">{error}</div>}
 
@@ -120,6 +121,6 @@ export default function OfficersPage() {
           ))}
         </section>
       )}
-    </div>
+    </>
   );
 }

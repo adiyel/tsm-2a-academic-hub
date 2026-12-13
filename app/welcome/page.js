@@ -133,10 +133,11 @@ export default function WelcomePage() {
   const doneCount = [nameDone, installed, pushDone].filter(Boolean).length;
 
   return (
-    <div style={{ maxWidth: 560, margin: '24px auto' }}>
-      <header style={{ marginBottom: 18, textAlign: 'center' }}>
-        <h1 style={{ margin: '0 0 6px', color: 'var(--navy)' }}>Welcome to the Academic Hub 👋</h1>
-        <p className="note">Three quick steps (about a minute). {doneCount} of 3 done.</p>
+    <>
+      <header className="hero" style={{ marginBottom: 18 }}>
+        <div className="eyebrow">TSM 2A · Quick Setup</div>
+        <h1>Welcome to the Academic Hub</h1>
+        <p>Three quick steps, about a minute. {doneCount} of 3 done.</p>
       </header>
 
       <Step number={1} done={nameDone} title="Pick your display name">
@@ -200,6 +201,6 @@ export default function WelcomePage() {
         You can come back to this later from your <a href="/profile" style={{ color: 'var(--blue)' }}>Profile</a> or the{' '}
         <a href="/help" style={{ color: 'var(--blue)' }}>Help page</a>.
       </p>
-    </div>
+    </>
   );
 }

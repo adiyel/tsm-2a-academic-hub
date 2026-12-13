@@ -260,7 +260,7 @@ a:hover{text-decoration: underline;}
 /* ---------- Help page (FAQ) ---------- */
 .faq details{ border-top:1px solid var(--line); padding:10px 0; }
 .faq details:first-of-type{ border-top:0; }
-.faq summary{ cursor:pointer; font-weight:700; color:var(--ink); list-style-position:outside; }
+.faq summary{ cursor:pointer; font-weight:700; color:var(--ink); list-style-position:inside; }
 .faq summary:focus-visible{ outline:2px solid var(--blue); outline-offset:3px; border-radius:4px; }
 .faq details p{ margin:8px 0 2px; color:var(--muted); line-height:1.55; }
 
@@ -310,3 +310,12 @@ a:hover{text-decoration: underline;}
 .officer-card .pos{ color:var(--blue); font-weight:800; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; }
 .officer-card .nm{ font-weight:800; color:var(--navy); }
 .candidate{ display:flex; gap:12px; align-items:center; }
+
+/* ---------- Election banner: status and countdown inside the hero ---------- */
+.hero-meta{ position:relative; z-index:1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:16px; }
+.hero-pill{ display:inline-block; padding:5px 14px; border-radius:999px; font-size:.78rem; font-weight:800; letter-spacing:.06em;
+  text-transform:uppercase; background:rgba(255,255,255,.16); color:#fff; border:1px solid rgba(255,255,255,.28); }
+.hero-pill.ongoing{ background:rgba(34,197,94,.25); border-color:rgba(134,239,172,.6); }
+.hero-pill.upcoming{ background:rgba(251,191,36,.22); border-color:rgba(253,224,71,.6); }
+.hero-count{ font-weight:800; font-size:1.05rem; color:#fff; font-variant-numeric:tabular-nums; }
+
