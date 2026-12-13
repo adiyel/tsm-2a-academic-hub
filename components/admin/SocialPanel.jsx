@@ -1,12 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { timeAgo } from '@/lib/datetime';
 
 export default function SocialPanel() {
   const [form, setForm] = useState(null);
   const [connected, setConnected] = useState(false);
-  const [refreshedAt, setRefreshedAt] = useState(null);
   const [token, setToken] = useState('');
   const [message, setMessage] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState(false);
@@ -15,7 +13,6 @@ export default function SocialPanel() {
   const apply = (s) => {
     setForm({ facebookUrl: s.facebookUrl, instagramUrl: s.instagramUrl, discordInviteUrl: s.discordInviteUrl, discordServerId: s.discordServerId });
     setConnected(s.instagramConnected);
-    setRefreshedAt(s.instagramTokenRefreshedAt);
   };
 
   const load = useCallback(async () => {
@@ -95,10 +92,10 @@ export default function SocialPanel() {
                placeholder={connected ? 'Connected. Paste a new token to replace it' : 'Paste the token here'}
                onChange={(e) => setToken(e.target.value)} />
         <p className="note" style={{ marginTop: 6 }}>
-          To show your latest Instagram posts, your account must be a Professional (Business or Creator) account. In the Meta for
-          Developers dashboard, add the “Instagram API with Instagram Login” product, add your account as a tester, and generate a
-          token. The token is stored privately and renewed automatically every month.
-          {connected && refreshedAt ? ` Last renewed ${timeAgo(refreshedAt)}.` : ''}
+          For this project, use the Meta app's “Manage messaging & content on Instagram” → “API setup with Unified Login” configuration.
+          Connect the TSM 2A Professional (Business or Creator) Instagram account, grant instagram_basic, generate its System User Access Token,
+          and paste the token here. This project uses the Unified Login Graph API on graph.facebook.com; it does not auto-refresh SUATs.
+
         </p>
       </div>
 
