@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PushToggle from '@/components/PushToggle';
 
+import PageLoading from '@/components/PageLoading';
 const isIOS = () => {
   const ua = window.navigator.userAgent;
   return /iphone|ipad|ipod/i.test(ua) || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
@@ -125,7 +126,7 @@ export default function WelcomePage() {
   }
 
   if (!ready) {
-    return <section className="card" style={{ maxWidth: 560, margin: '40px auto' }}><p className="note">Loading…</p></section>;
+    return <PageLoading label="Preparing your welcome guide…" />;
   }
 
   const nameDone = Boolean(profile?.display_name);

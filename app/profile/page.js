@@ -6,6 +6,7 @@ import { useTheme } from '@/app/providers/ThemeProvider';
 import { formatDate } from '@/lib/datetime';
 import PushToggle from '@/components/PushToggle';
 
+import PageLoading from '@/components/PageLoading';
 export default function ProfilePage() {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
@@ -74,7 +75,7 @@ export default function ProfilePage() {
     window.location.href = '/login';
   }
 
-  if (!data) return <p className="note">Loading profile...</p>;
+  if (!data) return <PageLoading label="Loading profile…" />;
 
   return (
     <div style={{ maxWidth: 600, margin: '0 auto' }}>

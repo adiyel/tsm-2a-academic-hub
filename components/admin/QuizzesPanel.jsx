@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatDateTime } from '@/lib/datetime';
 import QuizEditor from './QuizEditor';
 
+import PageLoading from '@/components/PageLoading';
 export default function QuizzesPanel() {
   const [exams, setExams] = useState(null);
   const [editor, setEditor] = useState(null); // { examId, initial } | { examId: null, initial: null }
@@ -210,7 +211,7 @@ export default function QuizzesPanel() {
         )}
 
         {exams === null ? (
-          <p className="note">Loading…</p>
+          <PageLoading label="Loading assessments…" compact />
         ) : exams.length === 0 ? (
           <p className="note">No exams yet. Create one with “New quiz”.</p>
         ) : (

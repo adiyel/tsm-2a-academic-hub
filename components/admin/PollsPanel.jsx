@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatDateTime, toManilaInputValue } from '@/lib/datetime';
 
+import PageLoading from '@/components/PageLoading';
 const EMPTY = { question: '', description: '', options: ['', ''], maxChanges: 2, resultsMode: 'after_vote', closesAt: '', notify: true };
 
 const pushNote = (push) =>
@@ -205,7 +206,7 @@ export default function PollsPanel() {
       </div>
       {message.text && <div className={message.type === 'error' ? 'error' : 'success'} role="status">{message.text}</div>}
 
-      {polls === null ? <p className="note">Loading…</p> : polls.length === 0 ? (
+      {polls === null ? <PageLoading label="Loading polls…" compact /> : polls.length === 0 ? (
         <p className="note">No polls yet. Create one when the class needs to decide something.</p>
       ) : (
         <div style={{ display: 'grid', gap: 10 }}>

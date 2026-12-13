@@ -7,6 +7,7 @@ import Avatar from '@/components/Avatar';
 import Countdown from '@/components/Countdown';
 import { formatDateTime } from '@/lib/datetime';
 
+import PageLoading from '@/components/PageLoading';
 function Candidate({ c, children }) {
   return (
     <div className="candidate" style={{ flex: 1, minWidth: 0 }}>
@@ -152,7 +153,7 @@ export default function ElectionPage() {
       </div>
     );
   }
-  if (!data) return <div className="card" style={{ maxWidth: 520, margin: '40px auto' }}><p className="note">Loading…</p></div>;
+  if (!data) return <PageLoading label="Loading election…" />;
 
   const { election, status, positions, loggedIn } = data;
   const finalized = Boolean(election.finalizedAt);

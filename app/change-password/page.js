@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import PageLoading from '@/components/PageLoading';
 const MIN_LENGTH = 8;
 
 export default function ChangePasswordPage() {
@@ -62,7 +63,7 @@ export default function ChangePasswordPage() {
   }
 
   if (!ready) {
-    return <section className="card" style={{ maxWidth: 420, margin: '40px auto' }}><p className="note">Loading…</p></section>;
+    return <PageLoading label="Checking your account…" />;
   }
 
   return (

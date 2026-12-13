@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Avatar from '@/components/Avatar';
 import ImageUpload from '@/components/ImageUpload';
 
+import PageLoading from '@/components/PageLoading';
 const EMPTY = { fullName: '', positionTitle: '', termLabel: 'Current term', sortOrder: 0, photoId: null, isCurrent: true };
 
 export default function OfficersPanel() {
@@ -139,7 +140,7 @@ export default function OfficersPanel() {
       </p>
       {message.text && <div className={message.type === 'error' ? 'error' : 'success'} role="status">{message.text}</div>}
 
-      {data === null ? <p className="note">Loading…</p> : data.current.length === 0 ? (
+      {data === null ? <PageLoading label="Loading current officers…" compact /> : data.current.length === 0 ? (
         <p className="note">No officers yet.</p>
       ) : (
         <div style={{ display: 'grid', gap: 10 }}>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatPostedAt } from '@/lib/datetime';
 import AnnouncementBody from '@/components/AnnouncementBody';
 
+import PageLoading from '@/components/PageLoading';
 const EMPTY = { title: '', body: '', pinned: false, notify: true, important: false };
 
 export default function AnnouncementsPanel() {
@@ -177,7 +178,7 @@ export default function AnnouncementsPanel() {
         </h2>
 
         {items === null ? (
-          <p className="note">Loading…</p>
+          <PageLoading label="Loading announcements…" compact />
         ) : items.length === 0 ? (
           <p className="note">No announcements yet.</p>
         ) : (

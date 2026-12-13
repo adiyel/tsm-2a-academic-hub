@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import PageLoading from '@/components/PageLoading';
 
 export default function SocialPanel() {
   const [form, setForm] = useState(null);
@@ -60,7 +61,7 @@ export default function SocialPanel() {
     }
   }
 
-  if (!form) return <section className="card"><p className="note">{message.text || 'Loading…'}</p></section>;
+  if (!form) return message.text ? <section className="card"><div className="error">{message.text}</div></section> : <PageLoading label="Loading social settings…" compact />;
 
   const field = (id, label, key, placeholder, help) => (
     <div className="field">

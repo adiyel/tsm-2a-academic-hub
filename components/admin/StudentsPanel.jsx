@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatDateTime } from '@/lib/datetime';
 
+import PageLoading from '@/components/PageLoading';
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 function generatePassword() {
@@ -214,7 +215,7 @@ export default function StudentsPanel() {
         )}
 
         {filtered === null ? (
-          <p className="note">Loading…</p>
+          <PageLoading label="Loading students…" compact />
         ) : filtered.length === 0 ? (
           <p className="note">{students && students.length ? 'No students match that search.' : 'No students yet.'}</p>
         ) : (
