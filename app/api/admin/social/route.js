@@ -25,7 +25,7 @@ export async function GET(req) {
       try {
         result.instagram = { ok: true, posts: (await fetchInstagramPosts(settings.instagramToken)).length };
       } catch (err) {
-        result.instagram = { ok: false, error: 'Instagram refused the token. It may be expired or not for a professional account.' };
+        result.instagram = { ok: false, error: err.message || 'Instagram Graph API request failed.' };
         console.error('Instagram test failed:', err.message);
       }
     }
