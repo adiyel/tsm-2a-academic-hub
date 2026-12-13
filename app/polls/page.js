@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Countdown from '@/components/Countdown';
 import { formatDateTime } from '@/lib/datetime';
 
+import PageLoading from '@/components/PageLoading';
 function ResultBars({ poll }) {
   const top = Math.max(...poll.options.map((o) => o.votes ?? 0));
   return (
@@ -173,7 +174,7 @@ export default function PollsPage() {
         <p>Help the class decide. You get one vote per poll, and your choice is private.</p>
       </header>
 
-      {state.loading && <p className="note">Loading…</p>}
+      {state.loading && <PageLoading label="Loading polls…" compact />}
       {state.error && <div className="error" role="alert">{state.error}</div>}
 
       {state.needLogin && (

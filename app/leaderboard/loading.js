@@ -1,7 +1,5 @@
+import PageLoading from '@/components/PageLoading';
+
 export default function Loading() {
-  return (
-    <div className="card" style={{ textAlign: 'center', padding: 40 }}>
-      <p className="note">Loading leaderboard...</p>
-    </div>
-  );
+  return <PageLoading label="Loading leaderboard…" />;
 }

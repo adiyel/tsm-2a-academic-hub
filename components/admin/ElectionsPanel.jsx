@@ -6,6 +6,7 @@ import Avatar from '@/components/Avatar';
 import ElectionEditor from './ElectionEditor';
 import { formatDateTime } from '@/lib/datetime';
 
+import PageLoading from '@/components/PageLoading';
 const pushNote = (push) =>
   !push ? '' : push.enabled
     ? ` Notified ${push.sent} device${push.sent === 1 ? '' : 's'}.`
@@ -63,7 +64,7 @@ function FinalizeView({ electionId, onDone, onCancel }) {
         </p>
       )}
       {error && <div className="error" role="alert">{error}</div>}
-      {!data && !error && <p className="note">Loading…</p>}
+      {!data && !error && <PageLoading label="Loading elections…" compact />}
 
       {data?.positions.map((p) => (
         <div key={p.id} style={{ marginBottom: 16 }}>
@@ -194,7 +195,7 @@ export default function ElectionsPanel() {
       </div>
       {message.text && <div className={message.type === 'error' ? 'error' : 'success'} role="status">{message.text}</div>}
 
-      {elections === null ? <p className="note">Loading…</p> : elections.length === 0 ? (
+      {elections === null ? <PageLoading label="Loading elections…" compact /> : elections.length === 0 ? (
         <p className="note">No elections yet. Create one at the start of each semester.</p>
       ) : (
         <div style={{ display: 'grid', gap: 10 }}>

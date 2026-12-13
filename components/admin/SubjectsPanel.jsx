@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import PageLoading from '@/components/PageLoading';
 const NEW_FORM = { name: '', code: '', color: '#246b91' };
 
 export default function SubjectsPanel() {
@@ -136,7 +137,7 @@ export default function SubjectsPanel() {
 
       <h3 style={{ fontSize: '0.95rem', color: 'var(--navy)', marginBottom: 10 }}>Existing Subjects</h3>
       {subjects === null ? (
-        <p className="note">Loading…</p>
+        <PageLoading label="Loading subjects…" compact />
       ) : subjects.length === 0 ? (
         <p className="note">No subjects yet.</p>
       ) : (

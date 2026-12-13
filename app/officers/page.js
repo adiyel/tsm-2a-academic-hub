@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Avatar from '@/components/Avatar';
 import Countdown from '@/components/Countdown';
 import { formatDateTime } from '@/lib/datetime';
+import PageLoading from '@/components/PageLoading';
 
 function ElectionCard({ election, onTick }) {
   const upcoming = election.status === 'Upcoming';
@@ -71,7 +72,7 @@ export default function OfficersPage() {
       <section className="card" style={{ marginBottom: 18 }}>
         <h2 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: 'var(--navy)' }}>Current Class Officers</h2>
         {term && <p className="note" style={{ marginBottom: 14 }}>{term}</p>}
-        {officers === null ? <p className="note">Loading…</p> : officers.current.length === 0 ? (
+        {officers === null ? <PageLoading label="Loading class officers…" compact /> : officers.current.length === 0 ? (
           <p className="note">The officers have not been added yet.</p>
         ) : (
           <div className="officer-grid" style={{ marginTop: term ? 0 : 12 }}>
@@ -88,7 +89,7 @@ export default function OfficersPage() {
 
       <section id="elections" style={{ marginBottom: 18 }}>
         <h2 style={{ margin: '0 0 12px', fontSize: '1.1rem', color: 'var(--navy)' }}>Elections</h2>
-        {elections === null && <p className="note">Loading…</p>}
+        {elections === null && <PageLoading label="Loading elections…" compact />}
         {elections !== null && elections.length === 0 && (
           <div className="card"><p className="note">No elections yet. You'll get a notification when your class admin opens one.</p></div>
         )}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatDateTime, timeAgo } from '@/lib/datetime';
 
+import PageLoading from '@/components/PageLoading';
 const FILTERS = [
   ['all', 'Everyone'],
   ['online', 'Online now'],
@@ -102,7 +103,7 @@ export default function ActivityPanel() {
       </div>
 
       {rows === null ? (
-        <p className="note">Loading…</p>
+        <PageLoading label="Loading student activity…" compact />
       ) : rows.length === 0 ? (
         <p className="note">No students match.</p>
       ) : (

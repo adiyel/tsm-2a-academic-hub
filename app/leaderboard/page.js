@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 
+import PageLoading from '@/components/PageLoading';
 function formatTime(seconds) {
   if (seconds === null || seconds === undefined) return '—';
   const m = Math.floor(seconds / 60);
@@ -57,7 +58,7 @@ export default function LeaderboardPage() {
         {error && <div className="error">{error}</div>}
 
         {scores === null ? (
-          <p className="note">Loading scores…</p>
+          <PageLoading label="Loading leaderboard…" compact />
         ) : scores.length === 0 ? (
           <p className="note">No scores yet. <Link href="/quiz">Be the first to take a quiz →</Link></p>
         ) : (

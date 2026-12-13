@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import PageLoading from '@/components/PageLoading';
 const EMPTY_FORM = { subjectId: '', term: 'Midterm', title: '', description: '', url: '', notify: true };
 
 const pushNote = (push) =>
@@ -162,7 +163,7 @@ export default function MaterialsPanel() {
       </div>
 
       {materials === null ? (
-        <p className="note">Loading…</p>
+        <PageLoading label="Loading materials…" compact />
       ) : materials.length === 0 ? (
         <p className="note">No materials uploaded yet.</p>
       ) : (

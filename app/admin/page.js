@@ -12,6 +12,7 @@ import ElectionsPanel from '@/components/admin/ElectionsPanel';
 import OfficersPanel from '@/components/admin/OfficersPanel';
 import SocialPanel from '@/components/admin/SocialPanel';
 
+import PageLoading from '@/components/PageLoading';
 export default function AdminPage() {
   const [checking, setChecking] = useState(true);
   const [admin, setAdmin] = useState(false);
@@ -176,7 +177,7 @@ function ScoresPanel() {
       </div>
 
       {items === null ? (
-        <p className="note">Loading…</p>
+        <PageLoading label="Loading leaderboard entries…" compact />
       ) : items.length === 0 ? (
         <p className="note">No scores submitted yet.</p>
       ) : (
