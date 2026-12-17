@@ -18,6 +18,7 @@ function mergePosts(facebookPosts, instagramPosts) {
     permalink: p.permalink,
     image: p.image,
     text: p.caption,
+    fullText: p.fullText || p.caption,
     timestamp: p.timestamp,
     type: p.type,
   });

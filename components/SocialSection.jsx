@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { timeAgo } from '@/lib/datetime';
 
 const BRAND = {
@@ -31,11 +32,26 @@ function LinkButton({ kind, href, children }) {
   );
 }
 
-function PostCard({ post }) {
+// On a phone, a Facebook post opens in a viewer on this site first. The Facebook app can refuse a link
+// ("This content isn't available") for reasons that have nothing to do with the link, and the viewer
+// still shows the post. The viewer's button then goes to Facebook with the post's own permalink_url.
+// On a computer, and for Instagram, the card goes straight to the post.
+const opensViewer = (post) => post.network === 'facebook' && window.matchMedia?.('(pointer: coarse)').matches;
+
+function PostCard({ post, onOpen }) {
   const brand = BRAND[post.network];
   const label = `${brand.label} post${post.timestamp ? `, ${timeAgo(post.timestamp)}` : ''}`;
+
+  function handleClick(e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // "open in new tab" keeps working
+    if (!onOpen || !opensViewer(post)) return;
+    e.preventDefault();
+    onOpen(post);
+  }
+
   return (
-    <a className="post-card" href={post.permalink} target="_blank" rel="noopener noreferrer" aria-label={`${label}. Opens ${brand.label}.`}>
+    <a className="post-card" href={post.permalink} target="_blank" rel="noopener noreferrer" onClick={handleClick}
+       aria-label={`${label}. Opens the post.`}>
       {post.image ? (
         <div className="post-media">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -59,8 +75,62 @@ function PostCard({ post }) {
   );
 }
 
+// The post, shown on this site. Closes with the button, the Escape key or a tap outside.
+function PostViewer({ post, onClose }) {
+  const dialog = useRef(null);
+  const brand = BRAND[post.network];
+
+  useEffect(() => {
+    const previous = document.activeElement;
+    const focusable = () => [...dialog.current.querySelectorAll('button, a[href]')];
+    focusable()[0]?.focus();
+
+    function onKey(e) {
+      if (e.key === 'Escape') return onClose();
+      if (e.key !== 'Tab') return;
+      const items = focusable(); // keep Tab inside the viewer while it is open
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    document.addEventListener('keydown', onKey);
+    const scroll = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = scroll;
+      previous?.focus?.();
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <div className="post-viewer-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="post-viewer" ref={dialog} role="dialog" aria-modal="true" aria-label={`${brand.label} post`}>
+        <div className="post-viewer-head">
+          <Badge kind={post.network} size={28} />
+          <strong>{brand.label}</strong>
+          {post.timestamp && <span className="note">{timeAgo(post.timestamp)}</span>}
+          <button type="button" className="post-viewer-close" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        <div className="post-viewer-scroll">
+          {post.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="post-viewer-img" src={post.image} alt="" referrerPolicy="no-referrer" />
+          )}
+          {(post.fullText || post.text) && <p className="post-viewer-text">{post.fullText || post.text}</p>}
+        </div>
+        <a className="btn btn-primary post-viewer-open" href={post.permalink} target="_blank" rel="noopener noreferrer">
+          Open on {brand.label}
+        </a>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 // Posts you swipe through sideways (or use the arrows on a computer).
-function PostCarousel({ posts }) {
+function PostCarousel({ posts, onOpen }) {
   const track = useRef(null);
   const [edge, setEdge] = useState({ start: true, end: true });
 
@@ -100,7 +170,7 @@ function PostCarousel({ posts }) {
     <div className="post-carousel">
       <button type="button" className="post-arrow prev" aria-label="Previous posts" onClick={() => go(-1)} disabled={edge.start}>‹</button>
       <div ref={track} className="post-track" role="region" aria-label="Latest posts. Swipe or use the arrow keys to see more." tabIndex={0} onKeyDown={onKeyDown}>
-        {posts.map((p) => <PostCard key={p.id} post={p} />)}
+        {posts.map((p) => <PostCard key={p.id} post={p} onOpen={onOpen} />)}
       </div>
       <button type="button" className="post-arrow next" aria-label="Next posts" onClick={() => go(1)} disabled={edge.end}>›</button>
     </div>
@@ -111,6 +181,8 @@ function PostCarousel({ posts }) {
 export default function SocialSection() {
   const [data, setData] = useState(undefined); // undefined = loading, null = failed
   const [filter, setFilter] = useState('all');
+  const [openPost, setOpenPost] = useState(null);
+  const closeViewer = useCallback(() => setOpenPost(null), []);
 
   useEffect(() => {
     let alive = true;
@@ -159,9 +231,10 @@ export default function SocialSection() {
               </div>
             )}
           </div>
-          <PostCarousel posts={shown} />
+          <PostCarousel posts={shown} onOpen={setOpenPost} />
         </div>
       )}
+      {openPost && <PostViewer post={openPost} onClose={closeViewer} />}
     </section>
   );
 }

@@ -75,6 +75,21 @@ tap cannot use up a vote change.
 - On phones, taps now always go to the card's link (the picture inside no longer catches the tap or the long-press menu).
 - Changed files for this fix: `lib/social.js`, `app/globals.css`.
 
+### Follow-up 2: "This content isn't available" in the Facebook app on phones
+Facebook's own documentation confirms `permalink_url` is the right link, and it works on a computer, so the refusal comes
+from the Facebook app. That usually means the post is not visible to everyone (hidden, unpublished, expired, or limited
+to certain countries or ages) or the account signed in to the app cannot see it. So:
+- **Posts Facebook marks as not public are left out of the carousel** (hidden, not published, expired, timeline-hidden,
+  or limited by country or age 18+). If Facebook refuses to give those extra fields, the basic fields are used instead.
+- **On a phone, tapping a Facebook post opens a viewer on the site first:** the picture, the full text and an
+  "Open on Facebook" button. The button uses the post's `permalink_url`, unchanged. If the Facebook app still refuses it,
+  the post can be read in the viewer. On a computer (and for Instagram) a card still goes straight to the post.
+- Changed files: `lib/social.js`, `components/SocialSection.jsx`, `app/api/social/route.js`, `app/globals.css`.
+- **How to check the cause:** open one of the failing post links in a private/incognito window on a computer. If it also
+  says unavailable there, the post or Page is restricted on Facebook (check the Page's country/age restrictions, that the
+  Page is published, and the post's audience is Public). If it opens, the problem is the account signed in to the phone's
+  Facebook app.
+
 ## Files
 New: `db/migrations/2026-12e-update.sql`, `lib/class-alerts.js`, `lib/todos.js`, `lib/db-classwork.js`,
 `components/TodoList.jsx`, `components/admin/QuickAlertsPanel.jsx`, `components/admin/TodosPanel.jsx`,
