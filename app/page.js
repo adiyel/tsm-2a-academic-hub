@@ -6,6 +6,7 @@ import { formatLongDate, formatPostedAt, manilaDayKey, daysUntil } from '@/lib/d
 import SinceLastVisit from '@/components/SinceLastVisit';
 import AnnouncementBody from '@/components/AnnouncementBody';
 import SocialSection from '@/components/SocialSection';
+import TodoList from '@/components/TodoList';
 
 export const dynamic = 'force-dynamic';
 
@@ -201,38 +202,28 @@ export default async function HomePage() {
         )}
       </div>
 
-      {/* CALENDAR SECTION */}
-      <section className="card" style={{ marginBottom: '18px' }}>
-        <h2 style={{ margin: '0 0 12px', color: 'var(--navy)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-          📅 Class Calendar
-        </h2>
-        <p className="note" style={{ marginBottom: 12 }}>
-          Click any event to add it to your personal Google Calendar.
-        </p>
-        
-        <div style={{ 
-          position: 'relative', 
-          minHeight: '400px',
-          height: '100%', 
-          borderRadius: 12,
-          border: '1px solid var(--line)',
-          overflow: 'hidden'
-        }}>
-          <iframe
-            src="https://calendar.google.com/calendar/embed?src=d535dd740ddf118bb1660917e12d89f74df895bf96e8bd1c5fcffe6c2fc68a5a%40group.calendar.google.com&ctz=Asia%2FManila"
-            style={{ 
-              position: 'absolute', 
-              top: 0, 
-              left: 0, 
-              width: '100%', 
-              height: '100%', 
-              border: 0 
-            }}
-            frameBorder="0"
-            scrolling="no"
-          ></iframe>
-        </div>
-      </section>
+      {/* TO-DO + CALENDAR: side by side on a computer, to-do first on a phone */}
+      <div className="home-split">
+        <TodoList />
+
+        <section className="card calendar-card">
+          <h2 style={{ margin: '0 0 12px', color: 'var(--navy)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+            📅 Class Calendar
+          </h2>
+          <p className="note" style={{ marginBottom: 12 }}>
+            Click any event to add it to your personal Google Calendar.
+          </p>
+
+          <div className="calendar-frame">
+            <iframe
+              title="Class calendar"
+              src="https://calendar.google.com/calendar/embed?src=d535dd740ddf118bb1660917e12d89f74df895bf96e8bd1c5fcffe6c2fc68a5a%40group.calendar.google.com&ctz=Asia%2FManila"
+              frameBorder="0"
+              scrolling="no"
+            ></iframe>
+          </div>
+        </section>
+      </div>
 
       {/* TOP 5 LEADERBOARD */}
       <section className="card">

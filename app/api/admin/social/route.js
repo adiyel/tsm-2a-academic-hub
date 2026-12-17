@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth';
 import { getSetting, setSetting } from '@/lib/db';
-import { cleanSocialSettings, fetchInstagramPosts, fetchDiscordWidget } from '@/lib/social';
+import { cleanSocialSettings, fetchInstagramPosts, fetchFacebookPosts, fetchDiscordWidget, explainFacebookError } from '@/lib/social';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +10,9 @@ const view = (s) => ({
   instagramUrl: s.instagramUrl || '',
   discordInviteUrl: s.discordInviteUrl || '',
   discordServerId: s.discordServerId || '',
+  facebookPageId: s.facebookPageId || '',
+  facebookConnected: Boolean(s.facebookToken), // the token itself is never sent back
+  facebookTokenRefreshedAt: s.facebookTokenRefreshedAt || null,
   instagramConnected: Boolean(s.instagramToken), // the token itself is never sent back
   instagramTokenRefreshedAt: s.instagramTokenRefreshedAt || null,
 });
@@ -20,7 +23,21 @@ export async function GET(req) {
 
   // ?test=1 checks the connections and reports what went wrong, in plain words.
   if (new URL(req.url).searchParams.get('test')) {
-    const result = { instagram: null, discord: null };
+    const result = { facebook: null, instagram: null, discord: null };
+    const facebookToken = settings.facebookToken || settings.instagramToken;
+    if (settings.facebookUrl) {
+      if (!facebookToken) {
+        result.facebook = { ok: false, error: 'No token yet. Paste a Facebook Page access token below and save.' };
+      } else {
+        try {
+          const posts = await fetchFacebookPosts({ token: facebookToken, facebookPageId: settings.facebookPageId, facebookUrl: settings.facebookUrl });
+          result.facebook = { ok: true, posts: posts.length, usedInstagramToken: !settings.facebookToken };
+        } catch (err) {
+          result.facebook = { ok: false, error: explainFacebookError(err) };
+          console.error('Facebook test failed:', err.message);
+        }
+      }
+    }
     if (settings.instagramToken) {
       try {
         result.instagram = { ok: true, posts: (await fetchInstagramPosts(settings.instagramToken)).length };

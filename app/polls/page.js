@@ -6,25 +6,43 @@ import Countdown from '@/components/Countdown';
 import { formatDateTime } from '@/lib/datetime';
 
 import PageLoading from '@/components/PageLoading';
-function ResultBars({ poll }) {
-  const top = Math.max(...poll.options.map((o) => o.votes ?? 0));
-  return (
-    <div>
-      {poll.options.map((o) => (
-        <div key={o.id} className={`result-bar${o.votes === top && top > 0 ? ' leader' : ''}`}>
-          <div className="fill" style={{ width: `${o.percent}%` }} />
-          <div className="row">
-            <span>
-              {o.label}
-              {o.id === poll.myOptionId && <span className="tag on" style={{ marginLeft: 8 }}>Your vote</span>}
-            </span>
-            <strong>{o.percent}% <span className="note">({o.votes})</span></strong>
-          </div>
-        </div>
-      ))}
-      <p className="note">{poll.totalVotes} vote{poll.totalVotes === 1 ? '' : 's'} in total</p>
-    </div>
+// One answer choice. When results are visible the same row fills like a bar, so the choices
+// are the results: there is no separate results list underneath.
+function Choice({ poll, option, top, interactive, selected, onSelect }) {
+  const showBars = poll.showResults;
+  const mine = poll.myOptionId === option.id;
+  const leader = showBars && top > 0 && option.votes === top;
+  const className = [
+    'option-row',
+    'poll-choice',
+    selected && interactive ? 'selected' : '',
+    mine ? 'mine' : '',
+    showBars ? 'with-results' : '',
+    leader ? 'leader' : '',
+    interactive ? '' : 'static',
+  ].filter(Boolean).join(' ');
+
+  const content = (
+    <>
+      {showBars && <span className="fill" style={{ width: `${option.percent}%` }} aria-hidden="true" />}
+      {interactive && (
+        <input type="radio" name={`poll-${poll.id}`} checked={selected} onChange={onSelect} />
+      )}
+      <span className="choice-label">
+        {option.label}
+        {mine && <span className="tag on" style={{ marginLeft: 8 }}>Your vote</span>}
+      </span>
+      {showBars && (
+        <strong className="choice-pct">
+          {option.percent}% <span className="note">({option.votes})</span>
+        </strong>
+      )}
+    </>
   );
+
+  return interactive
+    ? <label className={className}>{content}</label>
+    : <div className={className}>{content}</div>;
 }
 
 function PollCard({ poll, onChanged }) {
@@ -36,6 +54,7 @@ function PollCard({ poll, onChanged }) {
   useEffect(() => { setChoice(poll.myOptionId); }, [poll.myOptionId]);
 
   const open = poll.phase === 'open';
+  const top = poll.showResults ? Math.max(0, ...poll.options.map((o) => o.votes ?? 0)) : 0;
   const voted = poll.myOptionId !== null;
   const myLabel = poll.options.find((o) => o.id === poll.myOptionId)?.label;
 
@@ -88,19 +107,29 @@ function PollCard({ poll, onChanged }) {
       <div style={{ marginTop: 14 }}>
         {msg.text && <div className={msg.type === 'error' ? 'error' : 'success'} role="status">{msg.text}</div>}
 
+        <div role={open ? 'radiogroup' : 'list'} aria-label={poll.question}>
+          {poll.options.map((o) => (
+            <Choice
+              key={o.id}
+              poll={poll}
+              option={o}
+              top={top}
+              interactive={open}
+              selected={choice === o.id}
+              onSelect={() => setChoice(o.id)}
+            />
+          ))}
+        </div>
+
+        {poll.showResults && (
+          <p className="note" style={{ margin: '2px 0 0' }}>
+            {poll.totalVotes} vote{poll.totalVotes === 1 ? '' : 's'} in total
+          </p>
+        )}
+
         {open && (
           <>
-            <div role="radiogroup" aria-label={poll.question}>
-              {poll.options.map((o) => (
-                <label key={o.id} className={`option-row${choice === o.id ? ' selected' : ''}${poll.myOptionId === o.id ? ' mine' : ''}`}>
-                  <input type="radio" name={`poll-${poll.id}`} checked={choice === o.id} onChange={() => setChoice(o.id)} />
-                  <span style={{ flex: 1 }}>{o.label}</span>
-                  {poll.myOptionId === o.id && <span className="tag on">Your vote</span>}
-                </label>
-              ))}
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
               {!voted ? (
                 <button className="btn btn-primary" onClick={submit} disabled={busy || choice === null}>
                   {busy ? 'Saving…' : 'Submit vote'}
@@ -125,22 +154,13 @@ function PollCard({ poll, onChanged }) {
                   ? `You voted for “${myLabel}”. You can change or undo it ${poll.changesLeft} more time${poll.changesLeft === 1 ? '' : 's'}.`
                   : `You voted for “${myLabel}”. Your vote is now final.`}
             </p>
-            {voted && !poll.showResults && (
-              <p className="note">Results will be shown when the poll closes.</p>
+            {!poll.showResults && (
+              <p className="note">Results will be shown on these choices when the poll closes.</p>
             )}
-            {!voted && poll.resultsMode === 'after_close' && (
-              <p className="note">Results will be shown when the poll closes.</p>
-            )}
-            {poll.showResults && <div style={{ marginTop: 14 }}><h3 style={{ margin: '0 0 8px', fontSize: '.95rem' }}>Results so far</h3><ResultBars poll={poll} /></div>}
           </>
         )}
 
-        {!open && (
-          <>
-            <ResultBars poll={poll} />
-            <p className="note">This poll is closed. Votes are final.</p>
-          </>
-        )}
+        {!open && <p className="note">This poll is closed. Votes are final.</p>}
       </div>
     </section>
   );

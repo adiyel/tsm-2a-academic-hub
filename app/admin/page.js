@@ -11,6 +11,8 @@ import PollsPanel from '@/components/admin/PollsPanel';
 import ElectionsPanel from '@/components/admin/ElectionsPanel';
 import OfficersPanel from '@/components/admin/OfficersPanel';
 import SocialPanel from '@/components/admin/SocialPanel';
+import QuickAlertsPanel from '@/components/admin/QuickAlertsPanel';
+import TodosPanel from '@/components/admin/TodosPanel';
 
 import PageLoading from '@/components/PageLoading';
 export default function AdminPage() {
@@ -116,6 +118,8 @@ function Dashboard({ onLogout }) {
           ['subjects', 'Subjects & Resources'],
           ['materials', 'Manage Materials'],
           ['announcements', 'Announcements'],
+          ['alerts', 'Quick Alerts'],
+          ['todos', 'To-Do'],
           ['students', 'Students'],
           ['activity', 'Activity'],
           ['polls', 'Polls'],
@@ -133,6 +137,8 @@ function Dashboard({ onLogout }) {
       {tab === 'subjects' && <SubjectsPanel />}
       {tab === 'materials' && <MaterialsPanel />}
       {tab === 'announcements' && <AnnouncementsPanel />}
+      {tab === 'alerts' && <QuickAlertsPanel />}
+      {tab === 'todos' && <TodosPanel />}
       {tab === 'students' && <StudentsPanel />}
       {tab === 'activity' && <ActivityPanel />}
       {tab === 'polls' && <PollsPanel />}

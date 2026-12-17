@@ -6,14 +6,20 @@ import PageLoading from '@/components/PageLoading';
 export default function SocialPanel() {
   const [form, setForm] = useState(null);
   const [connected, setConnected] = useState(false);
+  const [fbConnected, setFbConnected] = useState(false);
   const [token, setToken] = useState('');
+  const [fbToken, setFbToken] = useState('');
   const [message, setMessage] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState(false);
   const [test, setTest] = useState(null);
 
   const apply = (s) => {
-    setForm({ facebookUrl: s.facebookUrl, instagramUrl: s.instagramUrl, discordInviteUrl: s.discordInviteUrl, discordServerId: s.discordServerId });
+    setForm({
+      facebookUrl: s.facebookUrl, facebookPageId: s.facebookPageId || '',
+      instagramUrl: s.instagramUrl, discordInviteUrl: s.discordInviteUrl, discordServerId: s.discordServerId,
+    });
     setConnected(s.instagramConnected);
+    setFbConnected(Boolean(s.facebookConnected));
   };
 
   const load = useCallback(async () => {
@@ -36,12 +42,13 @@ export default function SocialPanel() {
       const res = await fetch('/api/admin/social', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, instagramToken: token, ...extra }),
+        body: JSON.stringify({ ...form, instagramToken: token, facebookToken: fbToken, ...extra }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return setMessage({ type: 'error', text: data.error || 'Could not save.' });
       apply(data.settings);
       setToken('');
+      setFbToken('');
       setMessage({ type: 'success', text: 'Saved. The home page updates within about 15 minutes for posts, and right away for links.' });
     } catch {
       setMessage({ type: 'error', text: 'Network error. Please try again.' });
@@ -81,7 +88,22 @@ export default function SocialPanel() {
       {message.text && <div className={message.type === 'error' ? 'error' : 'success'} role="status">{message.text}</div>}
 
       {field('soc-fb', 'Facebook page', 'facebookUrl', 'https://www.facebook.com/yourpage',
-        'The latest posts appear automatically. The page must be public.')}
+        'The link shows as a button. To show the latest posts in the swipeable carousel, also connect Facebook below.')}
+      {field('soc-fbid', 'Facebook Page ID (optional)', 'facebookPageId', '109876543210987',
+        'Only needed if the posts do not load from the link alone. It is the number that Graph API Explorer shows for your Page (me/accounts).')}
+
+      <div className="field">
+        <label htmlFor="soc-fbtoken">Facebook Page access token (for the posts)</label>
+        <input id="soc-fbtoken" className="input" type="password" autoComplete="off" value={fbToken}
+               placeholder={fbConnected ? 'Connected. Paste a new token to replace it' : 'Paste the token here'}
+               onChange={(e) => setFbToken(e.target.value)} />
+        <p className="note" style={{ marginTop: 6 }}>
+          A Page access token with the pages_read_engagement permission, from the Meta app you already use for Instagram.
+          Facebook’s own embed is a fixed box that often stays empty, so the posts are read from Facebook instead.
+          If you leave this empty, the Instagram token below is tried for Facebook too.
+          Steps are in CHANGES-7.md.
+        </p>
+      </div>
       {field('soc-ig', 'Instagram account', 'instagramUrl', 'https://www.instagram.com/yourhandle', 'A link to your account. Posts need the connection below.')}
       {field('soc-dc', 'Discord invite link', 'discordInviteUrl', 'https://discord.gg/yourcode', 'Use an invite that never expires.')}
       {field('soc-dcid', 'Discord server ID (optional)', 'discordServerId', '123456789012345678',
@@ -105,6 +127,11 @@ export default function SocialPanel() {
         <button className="btn btn-ghost" onClick={runTest} disabled={busy || test === 'loading'}>
           {test === 'loading' ? 'Testing…' : 'Test connections'}
         </button>
+        {fbConnected && (
+          <button className="btn btn-ghost" onClick={() => confirm('Disconnect Facebook posts?') && save({ clearFacebookToken: true })} disabled={busy}>
+            Disconnect Facebook
+          </button>
+        )}
         {connected && (
           <button className="btn btn-ghost" onClick={() => confirm('Disconnect Instagram posts?') && save({ clearInstagramToken: true })} disabled={busy}>
             Disconnect Instagram
@@ -115,6 +142,13 @@ export default function SocialPanel() {
       {test && test !== 'loading' && (
         <div className="review-item">
           {test.error && <div className="error">{test.error}</div>}
+          {test.facebook && (
+            <div className={test.facebook.ok ? 'success' : 'error'}>
+              Facebook: {test.facebook.ok
+                ? `connected, ${test.facebook.posts} post${test.facebook.posts === 1 ? '' : 's'} found${test.facebook.usedInstagramToken ? ' (using the Instagram token)' : ''}.`
+                : test.facebook.error}
+            </div>
+          )}
           {test.instagram && (
             <div className={test.instagram.ok ? 'success' : 'error'}>
               Instagram: {test.instagram.ok ? `connected, ${test.instagram.posts} post${test.instagram.posts === 1 ? '' : 's'} found.` : test.instagram.error}
@@ -125,7 +159,7 @@ export default function SocialPanel() {
               Discord: {test.discord.ok ? `“${test.discord.name}”, ${test.discord.online} online.` : test.discord.error}
             </div>
           )}
-          {!test.instagram && !test.discord && !test.error && <p className="note">Nothing to test yet. Facebook needs no connection.</p>}
+          {!test.facebook && !test.instagram && !test.discord && !test.error && <p className="note">Nothing to test yet. Add a Facebook link and token, an Instagram token or a Discord server ID first.</p>}
         </div>
       )}
     </section>
