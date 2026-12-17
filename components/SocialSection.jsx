@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { timeAgo } from '@/lib/datetime';
 
 const BRAND = {
@@ -9,11 +9,11 @@ const BRAND = {
   discord: { label: 'Discord', bg: '#5865f2', mark: 'D' },
 };
 
-function Badge({ kind }) {
+function Badge({ kind, size = 34 }) {
   const b = BRAND[kind];
   return (
-    <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeItems: 'center', flex: '0 0 auto',
-                                      background: b.bg, color: '#fff', fontWeight: 800, fontSize: kind === 'instagram' ? '.8rem' : '1.05rem' }}>
+    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: size * 0.3, display: 'grid', placeItems: 'center', flex: '0 0 auto',
+                                      background: b.bg, color: '#fff', fontWeight: 800, fontSize: kind === 'instagram' ? size * 0.24 : size * 0.31 }}>
       {b.mark}
     </span>
   );
@@ -31,37 +31,78 @@ function LinkButton({ kind, href, children }) {
   );
 }
 
-// The Facebook Page plugin is a fixed width between 180 and 500, so pick one that fits the card.
-function FacebookFeed({ url }) {
-  const box = useRef(null);
-  const [width, setWidth] = useState(340);
+function PostCard({ post }) {
+  const brand = BRAND[post.network];
+  const label = `${brand.label} post${post.timestamp ? `, ${timeAgo(post.timestamp)}` : ''}`;
+  return (
+    <a className="post-card" href={post.permalink} target="_blank" rel="noopener noreferrer" aria-label={`${label}. Opens ${brand.label}.`}>
+      {post.image ? (
+        <div className="post-media">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={post.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          {post.type === 'VIDEO' && <span className="post-play" aria-hidden="true">▶</span>}
+        </div>
+      ) : (
+        <div className="post-media text-only" style={{ background: brand.bg }}>
+          <p>{post.text}</p>
+        </div>
+      )}
+      <div className="post-body">
+        <div className="post-source">
+          <Badge kind={post.network} size={22} />
+          <span>{brand.label}</span>
+          {post.timestamp && <span className="post-time">{timeAgo(post.timestamp)}</span>}
+        </div>
+        {post.image && post.text && <p className="post-text">{post.text}</p>}
+      </div>
+    </a>
+  );
+}
 
-  useEffect(() => {
-    if (!box.current) return undefined;
-    const update = () => setWidth(Math.max(180, Math.min(500, Math.floor(box.current.clientWidth))));
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(box.current);
-    return () => observer.disconnect();
+// Posts you swipe through sideways (or use the arrows on a computer).
+function PostCarousel({ posts }) {
+  const track = useRef(null);
+  const [edge, setEdge] = useState({ start: true, end: true });
+
+  const measure = useCallback(() => {
+    const el = track.current;
+    if (!el) return;
+    setEdge({
+      start: el.scrollLeft <= 4,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4,
+    });
   }, []);
 
-  const src =
-    'https://www.facebook.com/plugins/page.php?href=' + encodeURIComponent(url) +
-    `&tabs=timeline&width=${width}&height=520&small_header=true&hide_cover=false&show_facepile=false`;
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return undefined;
+    el.scrollLeft = 0;
+    measure();
+    el.addEventListener('scroll', measure, { passive: true });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => { el.removeEventListener('scroll', measure); observer.disconnect(); };
+  }, [measure, posts]);
+
+  function go(direction) {
+    const el = track.current;
+    if (!el) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: direction * el.clientWidth * 0.85, behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  function onKeyDown(e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  }
 
   return (
-    <div ref={box} style={{ width: '100%', minHeight: 520 }}>
-      <iframe
-        key={width}
-        title="Latest posts from our Facebook page"
-        src={src}
-        width={width}
-        height="520"
-        style={{ border: 'none', overflow: 'hidden', maxWidth: '100%' }}
-        scrolling="no"
-        loading="lazy"
-        allow="encrypted-media"
-      />
+    <div className="post-carousel">
+      <button type="button" className="post-arrow prev" aria-label="Previous posts" onClick={() => go(-1)} disabled={edge.start}>‹</button>
+      <div ref={track} className="post-track" role="region" aria-label="Latest posts. Swipe or use the arrow keys to see more." tabIndex={0} onKeyDown={onKeyDown}>
+        {posts.map((p) => <PostCard key={p.id} post={p} />)}
+      </div>
+      <button type="button" className="post-arrow next" aria-label="Next posts" onClick={() => go(1)} disabled={edge.end}>›</button>
     </div>
   );
 }
@@ -69,6 +110,7 @@ function FacebookFeed({ url }) {
 // "Follow our class": links to the class pages plus their latest posts, styled like the rest of the site.
 export default function SocialSection() {
   const [data, setData] = useState(undefined); // undefined = loading, null = failed
+  const [filter, setFilter] = useState('all');
 
   useEffect(() => {
     let alive = true;
@@ -80,10 +122,13 @@ export default function SocialSection() {
   }, []);
 
   if (!data) return null; // nothing to show while loading, or if it failed
-  const { facebookUrl, instagramUrl, discordInviteUrl, instagramPosts = [], discord } = data;
+  const { facebookUrl, instagramUrl, discordInviteUrl, posts = [], discord } = data;
   if (!facebookUrl && !instagramUrl && !discordInviteUrl) return null;
 
   const invite = discordInviteUrl || discord?.invite || '';
+  const networks = ['facebook', 'instagram'].filter((n) => posts.some((p) => p.network === n));
+  const active = networks.includes(filter) ? filter : 'all';
+  const shown = active === 'all' ? posts : posts.filter((p) => p.network === active);
 
   return (
     <section className="card" style={{ marginBottom: 18 }} aria-labelledby="social-heading">
@@ -100,30 +145,21 @@ export default function SocialSection() {
         )}
       </div>
 
-      {(facebookUrl || instagramPosts.length > 0) && (
-        <div className="social-feeds">
-          {facebookUrl && (
-            <div className="social-feed">
-              <h3>Latest on Facebook</h3>
-              <FacebookFeed url={facebookUrl} />
-            </div>
-          )}
-          {instagramPosts.length > 0 && (
-            <div className="social-feed">
-              <h3>Latest on Instagram</h3>
-              <div className="ig-grid">
-                {instagramPosts.map((p) => (
-                  <a key={p.id} href={p.permalink} target="_blank" rel="noopener noreferrer" className="ig-post"
-                     title={p.caption || 'Open on Instagram'}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.image} alt={p.caption || 'Instagram post'} loading="lazy" referrerPolicy="no-referrer" />
-                    {p.type === 'VIDEO' && <span className="ig-badge">▶</span>}
-                    {p.timestamp && <span className="ig-time">{timeAgo(p.timestamp)}</span>}
-                  </a>
+      {posts.length > 0 && (
+        <div className="social-posts">
+          <div className="social-posts-head">
+            <h3>Latest posts</h3>
+            {networks.length > 1 && (
+              <div className="chip-row" role="group" aria-label="Show posts from">
+                {['all', ...networks].map((n) => (
+                  <button key={n} type="button" className={`chip${active === n ? ' active' : ''}`} aria-pressed={active === n} onClick={() => setFilter(n)}>
+                    {n === 'all' ? 'All' : BRAND[n].label}
+                  </button>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
+          <PostCarousel posts={shown} />
         </div>
       )}
     </section>
