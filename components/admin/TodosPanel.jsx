@@ -16,6 +16,8 @@ export default function TodosPanel() {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [posting, setPosting] = useState(false);
 
+  const [reminder, setReminder] = useState({ busy: false, armed: false, type: '', text: '', sample: null });
+
   const [editId, setEditId] = useState(null);
   const [draft, setDraft] = useState(EMPTY);
   const [editError, setEditError] = useState('');
@@ -109,6 +111,32 @@ export default function TodosPanel() {
       load();
     } catch {
       setMessage({ type: 'error', text: 'Could not delete that item.' });
+    }
+  }
+
+  // Preview counts who would be reminded; send does it now (and skips today's automatic run).
+  async function runReminders(mode) {
+    if (mode === 'send' && !reminder.armed) return setReminder((r) => ({ ...r, armed: true }));
+    setReminder({ busy: true, armed: false, type: '', text: '', sample: null });
+    try {
+      const res = await fetch('/api/admin/todos/reminders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return setReminder({ busy: false, armed: false, type: 'error', text: json.error || 'Could not check the reminders.', sample: null });
+
+      const people = `${json.students} student${json.students === 1 ? '' : 's'} on ${json.devices} device${json.devices === 1 ? '' : 's'}`;
+      let text;
+      if (json.items === 0) text = 'Nothing is due today or tomorrow, so no reminders would go out.';
+      else if (json.students === 0) text = `${json.items} item${json.items === 1 ? ' is' : 's are'} due today or tomorrow, but nobody needs a reminder (everyone has ticked them off, or has notifications off).`;
+      else if (mode === 'preview') text = `Would remind ${people} about ${json.items} item${json.items === 1 ? '' : 's'}.`;
+      else if (!json.enabled) text = 'Push notifications are not set up yet (the VAPID keys are missing), so nothing was sent.';
+      else text = `Sent to ${json.sent} device${json.sent === 1 ? '' : 's'}${json.failed ? `, ${json.failed} failed` : ''}. Today's automatic reminder is skipped so nobody gets two.`;
+      setReminder({ busy: false, armed: false, type: 'success', text, sample: json.sample });
+    } catch {
+      setReminder({ busy: false, armed: false, type: 'error', text: 'Network error. Please try again.', sample: null });
     }
   }
 
@@ -217,6 +245,36 @@ export default function TodosPanel() {
             {posting ? 'Adding…' : 'Add item'}
           </button>
         </form>
+      </section>
+
+      <section className="card">
+        <h2 style={{ margin: '0 0 6px', fontSize: '1.05rem', color: 'var(--navy)' }}>Morning reminders</h2>
+        <p className="note" style={{ marginBottom: 12 }}>
+          Every morning at about 7:00 AM (Philippine time), each student gets one notification listing the items due today or
+          tomorrow that they have not ticked off. Nothing is sent to a student who has done them all, or who turned off
+          “To-do reminders” in Profile → Notifications.
+        </p>
+        {reminder.text && (
+          <div className={reminder.type === 'error' ? 'error' : 'success'} role="status">
+            {reminder.text}
+            {reminder.sample && (
+              <div style={{ marginTop: 8 }}>
+                Example: <strong>{reminder.sample.title}</strong>{reminder.sample.body ? ` · ${reminder.sample.body}` : ''}
+              </div>
+            )}
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-ghost" disabled={reminder.busy} onClick={() => runReminders('preview')}>
+            {reminder.busy ? 'Checking…' : 'Preview who would be reminded'}
+          </button>
+          <button type="button" className="btn btn-primary" disabled={reminder.busy} onClick={() => runReminders('send')}>
+            {reminder.armed ? 'Tap again to send now' : 'Send reminders now'}
+          </button>
+          {reminder.armed && !reminder.busy && (
+            <button type="button" className="btn btn-ghost" onClick={() => setReminder((r) => ({ ...r, armed: false }))}>Cancel</button>
+          )}
+        </div>
       </section>
 
       <section className="card">

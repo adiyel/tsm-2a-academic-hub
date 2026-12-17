@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { listExamsBetween } from '@/lib/db';
 import { notifyAll } from '@/lib/push';
 import { dispatchDueElectionNotifications } from '@/lib/election-notify';
+import { runTodoReminders } from '@/lib/todo-reminders';
 import { manilaDayKey, parseManilaInput, formatTime } from '@/lib/datetime';
 
 export const dynamic = 'force-dynamic';
@@ -31,8 +32,16 @@ export async function GET(req) {
     return { sent: 0 };
   });
 
+  // The morning run also sends the to-do reminders (items due today or tomorrow that a student has not ticked off).
+  const todos = when === 'today'
+    ? await runTodoReminders().catch((err) => {
+        console.error('To-do reminders failed:', err.message);
+        return { error: true };
+      })
+    : null;
+
   const exams = await listExamsBetween(start, end);
-  if (exams.length === 0) return NextResponse.json({ when, exams: 0, sent: 0, elections: elections.sent });
+  if (exams.length === 0) return NextResponse.json({ when, exams: 0, sent: 0, elections: elections.sent, todos });
 
   const single = exams.length === 1;
   const result = await notifyAll({
@@ -43,5 +52,5 @@ export async function GET(req) {
     category: 'reminders',
   });
 
-  return NextResponse.json({ when, exams: exams.length, ...result });
+  return NextResponse.json({ when, exams: exams.length, ...result, todos });
 }
