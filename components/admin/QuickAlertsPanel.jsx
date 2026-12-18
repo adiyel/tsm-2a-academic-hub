@@ -146,6 +146,21 @@ export default function QuickAlertsPanel() {
             : ''}
         </p>
 
+        {data.coverage && data.coverage.total > 0 && (
+          <div className="note" style={{ marginBottom: 14 }}>
+            🔔 <strong>{data.coverage.withNotifications} of {data.coverage.total}</strong> students have notifications on
+            ({Math.round((data.coverage.withNotifications / data.coverage.total) * 100)}%).
+            {data.coverage.withNotifications > 0 && <> {data.coverage.receivingClassUpdates} of them will receive class updates.</>}
+            {' '}Students who have not turned them on see a gentle reminder on the home page.
+            {data.coverage.missing.length > 0 && (
+              <details style={{ marginTop: 6 }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Who has not turned them on ({data.coverage.missing.length})</summary>
+                <p style={{ margin: '6px 0 0' }}>{data.coverage.missing.map((m) => m.name).join(', ')}</p>
+              </details>
+            )}
+          </div>
+        )}
+
         {!data.pushReady && (
           <div className="error" role="alert">
             Push notifications are not set up yet (the VAPID keys are missing), so alerts cannot reach anyone.

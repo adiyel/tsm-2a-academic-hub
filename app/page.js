@@ -7,6 +7,7 @@ import SinceLastVisit from '@/components/SinceLastVisit';
 import AnnouncementBody from '@/components/AnnouncementBody';
 import SocialSection from '@/components/SocialSection';
 import TodoList from '@/components/TodoList';
+import PushPrompt from '@/components/PushPrompt';
 
 export const dynamic = 'force-dynamic';
 
@@ -97,6 +98,9 @@ export default async function HomePage() {
       </header>
 
       {userId && activityItems.length > 0 && <SinceLastVisit items={activityItems} />}
+
+      {/* A gentle nudge for students who have not turned notifications on */}
+      {userId && <PushPrompt />}
 
       {/* EXAM COUNTDOWN BANNER */}
       {nextExams.length > 0 && daysLeft !== null && daysLeft >= 0 && (

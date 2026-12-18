@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth';
 import { listSubjects, listPushSubscriptions, createAnnouncement } from '@/lib/db';
-import { createClassAlert, finishClassAlert, listClassAlerts, wasJustSent } from '@/lib/db-classwork';
+import { createClassAlert, finishClassAlert, listClassAlerts, wasJustSent, getNotificationCoverage } from '@/lib/db-classwork';
 import { validateAlertPayload } from '@/lib/class-alerts';
 import { notifyClassAlert, pushEnabled } from '@/lib/push';
 
@@ -11,15 +11,17 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   try {
-    const [subjects, history, subs] = await Promise.all([
+    const [subjects, history, subs, coverage] = await Promise.all([
       listSubjects(),
       listClassAlerts(10),
       listPushSubscriptions(null, 'class_updates').catch(() => []),
+      getNotificationCoverage().catch(() => null),
     ]);
     return NextResponse.json({
       subjects: subjects.map((s) => ({ id: s.id, name: s.name, code: s.code })),
       history,
       devices: subs.length,
+      coverage,
       pushReady: Boolean(pushEnabled()),
     });
   } catch (err) {
