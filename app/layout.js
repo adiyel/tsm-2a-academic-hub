@@ -77,6 +77,8 @@ export default function RootLayout({ children }) {
             </div>
             <div style={{ marginTop: 10 }}>
               <Link href="/help" style={{ color: 'var(--blue)', fontWeight: 700 }}>Help &amp; FAQ</Link>
+              {' · '}
+              <Link href="/suggest" style={{ color: 'var(--blue)', fontWeight: 700 }}>Suggestion box</Link>
             </div>
           </footer>
           <PWAInstall />

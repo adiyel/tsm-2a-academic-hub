@@ -282,3 +282,16 @@ CREATE TABLE IF NOT EXISTS todo_checks (
   checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (todo_id, user_id)
 );
+
+-- ============================================================
+-- SUGGESTION BOX (update 10)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS suggestions (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  category TEXT NOT NULL,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS suggestions_status_idx ON suggestions (status, created_at DESC);

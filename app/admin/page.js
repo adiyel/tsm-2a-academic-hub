@@ -13,6 +13,8 @@ import OfficersPanel from '@/components/admin/OfficersPanel';
 import SocialPanel from '@/components/admin/SocialPanel';
 import QuickAlertsPanel from '@/components/admin/QuickAlertsPanel';
 import TodosPanel from '@/components/admin/TodosPanel';
+import SuggestionsPanel from '@/components/admin/SuggestionsPanel';
+import BackupPanel from '@/components/admin/BackupPanel';
 
 import PageLoading from '@/components/PageLoading';
 export default function AdminPage() {
@@ -120,12 +122,14 @@ function Dashboard({ onLogout }) {
           ['announcements', 'Announcements'],
           ['alerts', 'Quick Alerts'],
           ['todos', 'To-Do'],
+          ['suggestions', 'Suggestions'],
           ['students', 'Students'],
           ['activity', 'Activity'],
           ['polls', 'Polls'],
           ['elections', 'Elections & Officers'],
           ['social', 'Social'],
           ['scores', 'Leaderboard'],
+          ['backup', 'Backup'],
         ].map(([key, label]) => (
           <button key={key} className={`tab${tab === key ? ' active' : ''}`} onClick={() => setTab(key)}>
             {label}
@@ -139,6 +143,8 @@ function Dashboard({ onLogout }) {
       {tab === 'announcements' && <AnnouncementsPanel />}
       {tab === 'alerts' && <QuickAlertsPanel />}
       {tab === 'todos' && <TodosPanel />}
+      {tab === 'suggestions' && <SuggestionsPanel />}
+      {tab === 'backup' && <BackupPanel />}
       {tab === 'students' && <StudentsPanel />}
       {tab === 'activity' && <ActivityPanel />}
       {tab === 'polls' && <PollsPanel />}

@@ -145,6 +145,8 @@ export default function ProfilePage() {
         <a href="/help" style={{ color: 'var(--blue)', fontWeight: 700 }}>Help &amp; FAQ</a>
         {' · '}
         <a href="/welcome" style={{ color: 'var(--blue)', fontWeight: 700 }}>Run the setup guide again</a>
+        {' · '}
+        <a href="/suggest" style={{ color: 'var(--blue)', fontWeight: 700 }}>Suggestion box</a>
       </p>
 
       {/* PASSWORD CHANGE */}
