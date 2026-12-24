@@ -230,7 +230,7 @@ export default function QuizzesPanel() {
                     </div>
                     <div className="rq" style={{ marginBottom: 4 }}>{ex.title}</div>
                     <div className="note">
-                      {ex.date ? formatDateTime(ex.date) : 'Unscheduled'} · {ex.count} items
+                      {ex.date ? formatDateTime(ex.date) : 'Unscheduled'} · {ex.count} item{ex.count === 1 ? '' : 's'}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

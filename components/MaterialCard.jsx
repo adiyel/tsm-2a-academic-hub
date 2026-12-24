@@ -145,7 +145,7 @@ export default function MaterialCard({ material, me, canDelete, canVerify, onDel
               </span>
             )}
           </div>
-          <h4 style={{ margin: 0, fontSize: '1rem', color: 'var(--navy)' }}>{material.title}</h4>
+          <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--navy)' }}>{material.title}</h3>
           {material.description && (
             <p style={{ margin: '4px 0', color: 'var(--muted)', fontSize: '.88rem' }}>
               {material.description}

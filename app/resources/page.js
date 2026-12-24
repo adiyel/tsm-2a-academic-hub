@@ -41,7 +41,7 @@ export default async function ResourcesPage() {
               }}>
                 {s.code || '📖'}
               </div>
-              <h3>{s.name}</h3>
+              <h2>{s.name}</h2>
               <p>{s.materialCount} material{s.materialCount === 1 ? '' : 's'}</p>
             </Link>
           ))}

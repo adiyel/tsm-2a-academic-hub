@@ -72,7 +72,7 @@ export default function QuizCard({ quiz, isPractice }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{ textAlign: 'right', minWidth: 60 }}>
           <div style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--navy)' }}>{quiz.count}</div>
-          <div className="note" style={{ fontSize: '.75rem', textTransform: 'uppercase' }}>Items</div>
+          <div className="note" style={{ fontSize: '.75rem', textTransform: 'uppercase' }}>{quiz.count === 1 ? 'Item' : 'Items'}</div>
         </div>
         <button
           onClick={handleCopy}
@@ -82,6 +82,8 @@ export default function QuizCard({ quiz, isPractice }) {
             background: copied ? 'var(--greenbg)' : failed ? 'var(--redbg)' : 'var(--bg)',
             border: '1px solid var(--line)',
             borderRadius: 8,
+            minWidth: 44,
+            minHeight: 44,
             padding: '6px 10px',
             cursor: 'pointer',
             fontSize: '0.9rem',

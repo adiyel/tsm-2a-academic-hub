@@ -236,7 +236,7 @@ export default function Quiz({ topic }) {
           <h2>Your result</h2>
           <div className="bigscore">{score}/{total}</div>
           <div className="subscore">
-            {pct}% first-try accuracy · {total} items solved
+            {pct}% first-try accuracy · {total} item{total === 1 ? '' : 's'} solved
           </div>
           <p className="resultmsg">{message}</p>
 
@@ -384,7 +384,7 @@ export default function Quiz({ topic }) {
         </div>
 
         <div className="note" style={{ marginTop: 12 }}>
-          {answered} of {round.length} items attempted
+          {answered} of {round.length} item{round.length === 1 ? '' : 's'} attempted
         </div>
       </section>
     </>

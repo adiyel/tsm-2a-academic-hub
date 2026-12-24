@@ -10,6 +10,9 @@ export default function SinceLastVisit({ items }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const LIMIT = 5;
+  const shown = showAll ? items : items.slice(0, LIMIT);
 
   async function markSeen() {
     setBusy(true);
@@ -37,7 +40,7 @@ export default function SinceLastVisit({ items }) {
       {error && <div className="error">{error}</div>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {items.map((item) => (
+        {shown.map((item) => (
           <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <span>
               {item.icon}{' '}
@@ -51,6 +54,11 @@ export default function SinceLastVisit({ items }) {
           </div>
         ))}
       </div>
+      {items.length > LIMIT && (
+        <button type="button" className="link-btn" style={{ marginTop: 12 }} aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+          {showAll ? 'Show fewer' : `Show ${items.length - LIMIT} more`}
+        </button>
+      )}
     </section>
   );
 }

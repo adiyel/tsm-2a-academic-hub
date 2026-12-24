@@ -155,7 +155,11 @@ function PollCard({ poll, onChanged }) {
                   : `You voted for “${myLabel}”. Your vote is now final.`}
             </p>
             {!poll.showResults && (
-              <p className="note">Results will be shown on these choices when the poll closes.</p>
+              <p className="note">
+                {poll.resultsMode === 'after_vote'
+                  ? 'Results will show on these choices once you have voted.'
+                  : 'Results will show on these choices when the poll closes.'}
+              </p>
             )}
           </>
         )}

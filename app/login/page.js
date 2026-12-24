@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const router = useRouter();
@@ -41,7 +42,7 @@ export default function LoginPage() {
 
   return (
     <div style={{ maxWidth: 400, margin: '40px auto' }} className="card">
-      <h2 style={{ marginBottom: 20, color: 'var(--navy)' }}>Student Login</h2>
+      <h1 style={{ marginBottom: 20, color: 'var(--navy)', fontSize: '1.5rem' }}>Student Login</h1>
       {error && <div className="error" role="alert">{error}</div>}
 
       <form onSubmit={handleLogin}>
@@ -60,21 +61,26 @@ export default function LoginPage() {
         </div>
         <div className="field">
           <label htmlFor="login-password">Password</label>
-          <input
-            id="login-password"
-            type="password"
-            className="input"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            autoComplete="current-password"
-          />
+          <div className="password-row">
+            <input
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              className="input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+            />
+            <button type="button" className="password-toggle" aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </div>
         </div>
         <button type="submit" className="btn btn-primary" disabled={busy} style={{ width: '100%', marginBottom: 12 }}>
           {busy ? 'Logging in…' : 'Log In'}
         </button>
         <div style={{ textAlign: 'center', marginBottom: 16, fontSize: '.88rem' }}>
-          <Link href="/forgot-password">Forgot your password?</Link>
+          <Link href="/forgot-password" className="tap-link">Forgot your password?</Link>
         </div>
       </form>
 
@@ -84,12 +90,13 @@ export default function LoginPage() {
           href="https://forms.gle/zTnVMzy31J4A642k9"
           target="_blank"
           rel="noopener noreferrer"
+          className="tap-link"
           style={{ color: 'var(--blue)', fontWeight: 'bold', textDecoration: 'underline' }}
         >
           Fill out the registration form here.
         </a>
         <div style={{ marginTop: 10 }}>
-          Need help? <Link href="/help">Read the Help page</Link>
+          Need help? <Link href="/help" className="tap-link">Read the Help page</Link>
         </div>
       </div>
     </div>

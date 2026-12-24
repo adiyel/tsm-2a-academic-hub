@@ -114,7 +114,7 @@ a:hover{text-decoration: underline;}
 }
 .tile{display:block;text-decoration:none;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
 .tile:hover{transform:translateY(-2px);border-color:var(--blue)}
-.tile h3{margin:0 0 6px;color:var(--navy);font-size:1.05rem}
+.tile h3, .tile h2{margin:0 0 6px;color:var(--navy);font-size:1.05rem}
 .tile p{margin:0;color:var(--muted);font-size:.9rem}
 .tile .icon{width:40px;height:40px;border-radius:12px;background:var(--sky);display:grid;place-items:center;font-size:1.15rem;margin-bottom:12px; color: var(--blue);}
 
@@ -459,4 +459,76 @@ a:hover{text-decoration: underline;}
 @media (min-width:700px){
   .post-viewer-backdrop{ align-items:center; }
   .post-viewer{ max-width:460px; border-radius:18px; }
+}
+
+/* ============ Update 11: a smoother phone experience ============ */
+
+/* Greeting for students: short, so the useful cards are on the first screen */
+.hero-compact{ padding:20px 24px; }
+.hero-compact h1{ font-size:clamp(1.35rem,3.4vw,1.8rem); margin:6px 0 4px; }
+.hero-compact p{ font-size:.95rem; }
+
+/* Show / hide password */
+.password-row{ position:relative; }
+.password-row .input{ padding-right:72px; }
+.password-toggle{ position:absolute; top:50%; right:6px; transform:translateY(-50%); min-height:40px; padding:0 12px; border:0; border-radius:10px; background:transparent; color:var(--blue); font:inherit; font-weight:800; font-size:.85rem; cursor:pointer; }
+.password-toggle:focus-visible{ outline:3px solid var(--gold); outline-offset:-2px; }
+
+/* Bigger touch areas without changing how things look */
+.todo-box{ position:relative; }
+.todo-box::after{ content:""; position:absolute; inset:-10px; }
+footer a, .tap-link{ display:inline-block; padding:8px 6px; }
+@media (pointer:coarse){
+  .btn-sm{ min-height:40px; }
+  .chip{ min-height:40px; display:inline-flex; align-items:center; }
+  .link-btn{ padding:8px 2px; }
+}
+
+/* Admin: a dropdown replaces the wrapping row of tabs on phones */
+.admin-tabs-select{ display:none; }
+
+/* The phone menu */
+.tabbar, .nav-user, .more-backdrop, .more-sheet{ display:none; }
+
+@media (max-width:700px){
+  .nav-links{ display:none; }
+  .brand-text{ display:flex; }
+  .nav-user{ display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px; border-radius:999px; background:var(--sky); border:1px solid var(--line); color:var(--navy); font-weight:800; font-size:.85rem; text-decoration:none; white-space:nowrap; }
+
+  .tabbar{ display:flex; position:fixed; left:0; right:0; bottom:0; z-index:60; background:var(--paper); border-top:1px solid var(--line); box-shadow:0 -6px 18px rgba(0,0,0,.07); padding-bottom:env(safe-area-inset-bottom,0px); }
+  .tabbar-item{ flex:1 1 0; min-width:0; min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:6px 2px; background:none; border:0; font:inherit; font-size:.68rem; font-weight:800; color:var(--muted); text-decoration:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .tabbar-icon{ font-size:1.2rem; line-height:1; padding:3px 14px; border-radius:999px; }
+  .tabbar-item.active{ color:var(--navy); }
+  .tabbar-item.active .tabbar-icon{ background:var(--sky); }
+  .tabbar-item:focus-visible, .more-link:focus-visible, .more-close:focus-visible, .nav-user:focus-visible{ outline:3px solid var(--gold); outline-offset:-3px; }
+
+  .more-backdrop{ display:block; position:fixed; inset:0; z-index:70; background:rgba(15,23,42,.45); }
+  .more-sheet{ display:block; position:fixed; left:0; right:0; bottom:0; z-index:71; background:var(--paper); border-radius:20px 20px 0 0; padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px)); max-height:80vh; overflow:auto; box-shadow:0 -10px 30px rgba(0,0,0,.2); }
+  .more-head{ display:flex; align-items:center; justify-content:space-between; padding:4px 8px 8px; color:var(--navy); }
+  .more-close{ width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:var(--paper); color:var(--navy); font-size:1.4rem; line-height:1; padding:0 0 2px; cursor:pointer; }
+  .more-link{ display:flex; align-items:center; gap:12px; min-height:52px; padding:0 12px; border-radius:12px; color:var(--navy); font-weight:700; text-decoration:none; }
+  .more-link:active, .more-link.active{ background:var(--sky); }
+
+  /* keep content and the install banner clear of the bar */
+  footer{ padding-bottom:calc(88px + env(safe-area-inset-bottom,0px)) !important; }
+  .install-banner{ bottom:calc(72px + env(safe-area-inset-bottom,0px)); }
+
+  /* less banner, more content */
+  .hero{ padding:18px 18px; border-radius:20px; }
+  .hero h1{ font-size:1.5rem; }
+  .hero p{ font-size:.92rem; }
+  .hero-compact{ padding:16px 18px; }
+  .hero-compact h1{ font-size:1.3rem; }
+  .pills{ margin-top:12px; }
+
+  /* the home page tiles become a compact two-column grid (the bottom bar already does the navigating) */
+  .grid-compact{ grid-template-columns:1fr 1fr !important; gap:10px !important; }
+  .grid-compact .tile{ padding:14px; }
+  .grid-compact .tile p{ display:none; }
+  .grid-compact .tile .icon{ margin-bottom:8px; }
+  .grid-compact .tile h3{ margin:0; font-size:.95rem; }
+
+  /* admin */
+  .admin-tabs-wide{ display:none; }
+  .admin-tabs-select{ display:block; margin-bottom:14px; }
 }
