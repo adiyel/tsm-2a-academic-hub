@@ -17,6 +17,23 @@ import SuggestionsPanel from '@/components/admin/SuggestionsPanel';
 import BackupPanel from '@/components/admin/BackupPanel';
 
 import PageLoading from '@/components/PageLoading';
+const ADMIN_TABS = [
+  ['questions', 'Quizzes & Exams'],
+  ['subjects', 'Subjects & Resources'],
+  ['materials', 'Manage Materials'],
+  ['announcements', 'Announcements'],
+  ['alerts', 'Quick Alerts'],
+  ['todos', 'To-Do'],
+  ['suggestions', 'Suggestions'],
+  ['students', 'Students'],
+  ['activity', 'Activity'],
+  ['polls', 'Polls'],
+  ['elections', 'Elections & Officers'],
+  ['social', 'Social'],
+  ['scores', 'Leaderboard'],
+  ['backup', 'Backup'],
+];
+
 export default function AdminPage() {
   const [checking, setChecking] = useState(true);
   const [admin, setAdmin] = useState(false);
@@ -114,27 +131,19 @@ function Dashboard({ onLogout }) {
         </div>
       </header>
 
-      <div className="tabs">
-        {[
-          ['questions', 'Quizzes & Exams'],
-          ['subjects', 'Subjects & Resources'],
-          ['materials', 'Manage Materials'],
-          ['announcements', 'Announcements'],
-          ['alerts', 'Quick Alerts'],
-          ['todos', 'To-Do'],
-          ['suggestions', 'Suggestions'],
-          ['students', 'Students'],
-          ['activity', 'Activity'],
-          ['polls', 'Polls'],
-          ['elections', 'Elections & Officers'],
-          ['social', 'Social'],
-          ['scores', 'Leaderboard'],
-          ['backup', 'Backup'],
-        ].map(([key, label]) => (
+      {/* Computers: a row of tabs. Phones: one dropdown, so 14 buttons do not fill three screens. */}
+      <div className="tabs admin-tabs-wide">
+        {ADMIN_TABS.map(([key, label]) => (
           <button key={key} className={`tab${tab === key ? ' active' : ''}`} onClick={() => setTab(key)}>
             {label}
           </button>
         ))}
+      </div>
+      <div className="admin-tabs-select field">
+        <label htmlFor="admin-section">Section</label>
+        <select id="admin-section" className="select" value={tab} onChange={(e) => setTab(e.target.value)}>
+          {ADMIN_TABS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
       </div>
 
       {tab === 'questions' && <QuizzesPanel />}

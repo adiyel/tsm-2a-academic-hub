@@ -191,7 +191,7 @@ export default function PushToggle({ embedded = false, onStatus }) {
     <Wrapper className={embedded ? undefined : 'card'} style={embedded ? undefined : { marginBottom: 18 }}>
       {!embedded && (
         <>
-          <h3 style={{ margin: '0 0 6px', color: 'var(--navy)' }}>Notifications</h3>
+          <h2 style={{ margin: '0 0 6px', color: 'var(--navy)', fontSize: '1.17em' }}>Notifications</h2>
           <p className="note" style={{ marginBottom: 14 }}>
             Get a reminder the evening before and the morning of an exam, plus new announcements and new quizzes.
           </p>

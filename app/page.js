@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { isAdmin } from '@/lib/auth';
 import { getStudentFromCookies } from '@/lib/student-auth';
-import { listAnnouncements, listScores, listQuestions, listQuizzes, getLastSeen, getRecentActivity } from '@/lib/db';
+import { listAnnouncements, listScores, listQuestions, listQuizzes, getLastSeen, getRecentActivity, getUserById } from '@/lib/db';
 import { formatLongDate, formatPostedAt, manilaDayKey, daysUntil } from '@/lib/datetime';
 import SinceLastVisit from '@/components/SinceLastVisit';
 import AnnouncementBody from '@/components/AnnouncementBody';
 import SocialSection from '@/components/SocialSection';
 import TodoList from '@/components/TodoList';
 import PushPrompt from '@/components/PushPrompt';
+import { plural } from '@/lib/text';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,7 @@ export default async function HomePage() {
   const student = await getStudentFromCookies();
   const userId = student?.userId ?? null;
   const admin = await isAdmin();
+  const me = userId ? await getUserById(userId).catch(() => null) : null;
 
   // 2. Fetch data
   try {
@@ -83,19 +85,27 @@ export default async function HomePage() {
 
   return (
     <>
-      <header className="hero" style={{ marginBottom: '18px' }}>
-        <div className="eyebrow">TSM 2A · Academic Hub</div>
-        <h1>Study together. Track your progress. Top the leaderboard.</h1>
-        <p>
-          Practice the items, review every explanation, then post your
-          first-try score and see how you rank against the class.
-        </p>
-        <div className="pills">
-          <span className="pill">{questions.length} Practice Items</span>
-          <span className="pill">Instant Explanations</span>
-          <span className="pill">Class Leaderboard</span>
-        </div>
-      </header>
+      {userId ? (
+        <header className="hero hero-compact" style={{ marginBottom: '18px' }}>
+          <div className="eyebrow">TSM 2A · Academic Hub</div>
+          <h1>{me?.name ? `Welcome back, ${me.name}! 👋` : 'Welcome back! 👋'}</h1>
+          <p>Here is what is new in your class.</p>
+        </header>
+      ) : (
+        <header className="hero" style={{ marginBottom: '18px' }}>
+          <div className="eyebrow">TSM 2A · Academic Hub</div>
+          <h1>Study together. Track your progress. Top the leaderboard.</h1>
+          <p>
+            Practice the items, review every explanation, then post your
+            first-try score and see how you rank against the class.
+          </p>
+          <div className="pills">
+            <span className="pill">{questions.length} Practice Items</span>
+            <span className="pill">Instant Explanations</span>
+            <span className="pill">Class Leaderboard</span>
+          </div>
+        </header>
+      )}
 
       {userId && activityItems.length > 0 && <SinceLastVisit items={activityItems} />}
 
@@ -155,6 +165,29 @@ export default async function HomePage() {
         )}
       </section>
 
+      {/* TO-DO + CALENDAR: side by side on a computer, to-do first on a phone */}
+      <div className="home-split">
+        <TodoList />
+
+        <section className="card calendar-card">
+          <h2 style={{ margin: '0 0 12px', color: 'var(--navy)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+            📅 Class Calendar
+          </h2>
+          <p className="note" style={{ marginBottom: 12 }}>
+            Click any event to add it to your personal Google Calendar.
+          </p>
+
+          <div className="calendar-frame">
+            <iframe
+              title="Class calendar"
+              src="https://calendar.google.com/calendar/embed?src=d535dd740ddf118bb1660917e12d89f74df895bf96e8bd1c5fcffe6c2fc68a5a%40group.calendar.google.com&ctz=Asia%2FManila"
+              frameBorder="0"
+              scrolling="no"
+            ></iframe>
+          </div>
+        </section>
+      </div>
+
       {/* RECENTLY ADDED */}
       {recentlyAdded.length > 0 && (
         <section className="card" style={{ marginBottom: '18px' }}>
@@ -168,7 +201,7 @@ export default async function HomePage() {
                 <div style={{ fontWeight: 800, fontSize: '.95rem', color: 'var(--navy)', lineHeight: 1.2, marginBottom: 4 }}>
                   {q.title}
                 </div>
-                <div className="note" style={{ fontSize: '.8rem' }}>{q.topic} · {q.count} items</div>
+                <div className="note" style={{ fontSize: '.8rem' }}>{q.topic} · {plural(q.count, 'item')}</div>
               </Link>
             ))}
           </div>
@@ -176,7 +209,7 @@ export default async function HomePage() {
       )}
 
       {/* NAVIGATION TILES */}
-      <div className="grid">
+      <div className="grid grid-compact">
         <Link href="/quiz" className="tile">
           <div className="icon">📝</div>
           <h3>Mock Assessments</h3>
@@ -204,29 +237,6 @@ export default async function HomePage() {
             <p>Manage exams, materials, announcements, and students.</p>
           </Link>
         )}
-      </div>
-
-      {/* TO-DO + CALENDAR: side by side on a computer, to-do first on a phone */}
-      <div className="home-split">
-        <TodoList />
-
-        <section className="card calendar-card">
-          <h2 style={{ margin: '0 0 12px', color: 'var(--navy)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-            📅 Class Calendar
-          </h2>
-          <p className="note" style={{ marginBottom: 12 }}>
-            Click any event to add it to your personal Google Calendar.
-          </p>
-
-          <div className="calendar-frame">
-            <iframe
-              title="Class calendar"
-              src="https://calendar.google.com/calendar/embed?src=d535dd740ddf118bb1660917e12d89f74df895bf96e8bd1c5fcffe6c2fc68a5a%40group.calendar.google.com&ctz=Asia%2FManila"
-              frameBorder="0"
-              scrolling="no"
-            ></iframe>
-          </div>
-        </section>
       </div>
 
       {/* TOP 5 LEADERBOARD */}

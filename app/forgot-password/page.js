@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div style={{ maxWidth: 400, margin: '40px auto' }} className="card">
-      <h2 style={{ marginBottom: 8, color: 'var(--navy)' }}>Forgot your password?</h2>
+      <h1 style={{ marginBottom: 8, color: 'var(--navy)', fontSize: '1.5rem' }}>Forgot your password?</h1>
 
       {sent ? (
         <>
@@ -70,7 +70,7 @@ export default function ForgotPasswordPage() {
             </button>
           </form>
           <div style={{ textAlign: 'center', fontSize: '.88rem' }}>
-            <Link href="/login">Back to login</Link>
+            <Link href="/login" className="tap-link">Back to login</Link>
           </div>
         </>
       )}

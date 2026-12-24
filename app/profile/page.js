@@ -91,7 +91,7 @@ export default function ProfilePage() {
       <section className="card" style={{ marginBottom: 18 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <h3 style={{ margin: 0, color: 'var(--navy)' }}>Appearance</h3>
+            <h2 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.17em' }}>Appearance</h2>
             <p className="note" style={{ margin: '4px 0 0' }}>Switch between Light and Dark mode.</p>
           </div>
           <button 
@@ -106,7 +106,7 @@ export default function ProfilePage() {
 
       {/* ACCOUNT INFO */}
       <section className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ margin: '0 0 14px', color: 'var(--navy)' }}>Display Settings</h3>
+        <h2 style={{ margin: '0 0 14px', color: 'var(--navy)', fontSize: '1.17em' }}>Display Settings</h2>
         <form onSubmit={saveName}>
           <div className="field">
             <label htmlFor="display-name">Display Name (2–10 characters)</label>
@@ -151,15 +151,15 @@ export default function ProfilePage() {
 
       {/* PASSWORD CHANGE */}
       <section className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ margin: '0 0 14px', color: 'var(--navy)' }}>Change Password</h3>
+        <h2 style={{ margin: '0 0 14px', color: 'var(--navy)', fontSize: '1.17em' }}>Change Password</h2>
         <form onSubmit={savePassword}>
           <div className="field">
-            <label>Current Password</label>
-            <input type="password" className="input" value={currentPass} onChange={(e) => setCurrentPass(e.target.value)} required />
+            <label htmlFor="pw-current">Current Password</label>
+            <input id="pw-current" type="password" autoComplete="current-password" className="input" value={currentPass} onChange={(e) => setCurrentPass(e.target.value)} required />
           </div>
           <div className="field">
-            <label>New Password (at least 8 characters)</label>
-            <input type="password" className="input" value={newPass} onChange={(e) => setNewPass(e.target.value)} required minLength={8} />
+            <label htmlFor="pw-new">New Password (at least 8 characters)</label>
+            <input id="pw-new" type="password" autoComplete="new-password" className="input" value={newPass} onChange={(e) => setNewPass(e.target.value)} required minLength={8} />
           </div>
           <button className="btn btn-ghost" type="submit">Update Password</button>
         </form>
@@ -167,7 +167,7 @@ export default function ProfilePage() {
 
       {/* STATS */}
       <section className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ margin: '0 0 14px', color: 'var(--navy)' }}>Your Statistics</h3>
+        <h2 style={{ margin: '0 0 14px', color: 'var(--navy)', fontSize: '1.17em' }}>Your Statistics</h2>
         <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <div style={{ background: 'var(--bg)', padding: 16, borderRadius: 12 }}>
             <div className="note">Quizzes Taken</div>

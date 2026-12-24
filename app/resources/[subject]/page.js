@@ -31,12 +31,12 @@ export default async function SubjectPage({ params }) {
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <Link href={`/resources/${subject.id}/midterm`} className="tile">
           <div className="icon">📘</div>
-          <h3>Midterm</h3>
+          <h2>Midterm</h2>
           <p>{midtermCount.length} material{midtermCount.length === 1 ? '' : 's'}</p>
         </Link>
         <Link href={`/resources/${subject.id}/finals`} className="tile">
           <div className="icon">📗</div>
-          <h3>Finals</h3>
+          <h2>Finals</h2>
           <p>{finalsCount.length} material{finalsCount.length === 1 ? '' : 's'}</p>
         </Link>
       </div>
